@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"C:/Users/Michael/OneDrive/Documents/my-migrated-app/src\" \"C:/Users/Michael/OneDrive/Documents/my-migrated-app/public\" -type f | head -200; echo \"---\"; ls \"C:/Users/Michael/OneDrive/Documents/my-migrated-app/.tanstack\")",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && ls node_modules | grep -i base44; echo \"---tanstack dir---\"; find .tanstack -type f | head -20; echo \"---gen head---\"; head -40 src/routeTree.gen.ts; echo \"---git log---\"; git log --oneline -20)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && head -80 src/index.css; echo \"=== utility/theme lines ===\"; grep -n \"@theme\\\\|@utility\\\\|@custom-variant\\\\|@import\\\\|font-display\\\\|eyebrow\" src/index.css | head -40; echo \"=== ConsentPage usage ===\"; grep -rn \"ConsentPage\\\\|authMfa\\\\|MfaFlow\\\\|error-capture\\\\|WorkspaceDemo\\\\|workspaceDemo\" src --include=*.jsx --include=*.js --include=*.ts | head -20; echo \"=== count/bulkCreate/deleteMany usages ===\"; grep -rn \"\\\\.count\\(\\\\|bulkCreate\\\\|deleteMany\" src | head -20)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && npm run build 2>&1 | tail -30)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && git status --short | head -30; echo \"=== hidden configs ===\"; ls -a | grep -E \"^\\\\.\"; echo \"=== tracked files ===\"; git ls-files | head -40)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && find .qoder -type f -maxdepth 3 | head; echo \"=== committed mock? ===\"; git show HEAD:src/api/base44Client.js | head -5; echo \"=== filter in committed version ===\"; git show HEAD:src/api/base44Client.js | grep -n \"filter:\" -A3)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && grep -n \"\\\\.surface\\\\|\\\\.eyebrow\\\\|@layer\" src/index.css | head; echo \"=== ui import casing ===\"; grep -rn \"seperator\\\\|alert-dialogue\\\\|AppShell\\\\|Appshell\" src --include=*.jsx | head; echo \"=== langflow doc? ===\"; grep -rn \"langflow\\\\|LANGFLOW\" src README.md | head)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && rm hook-test.txt && ls hook-test.txt 2>&1 || true)",
+      "Bash(cd \"C:/Users/Michael/OneDrive/Documents/my-migrated-app\" && printf '%s' '{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"C:/Users/Michael/OneDrive/Documents/my-migrated-app/hook-test.txt\"}}' | powershell -NoProfile -Command \"[console]::beep\\(800,150\\); $raw = [Console]::In.ReadToEnd\\(\\); $data = $raw | ConvertFrom-Json; $tool = $data.tool_name; $file = $data.tool_input.file_path; if \\(-not $file\\) { $file = $data.tool_input.path }; $rel = $file -replace [regex]::Escape\\(\\(Get-Location\\).Path + '\\\\\\\\'\\), ''; Add-Content -Path '.qoder/hook-debug.log' -Value \\('[' + \\(Get-Date -Format 'HH:mm:ss'\\) + '] ' + $tool + ': ' + $rel\\)\"; echo \"exit=$?\"; echo \"=== debug log ===\"; cat .qoder/hook-debug.log 2>&1 || true)",
+      "Bash(ls -lat \"C:/Users/Michael/.qoder/logs\" | head; echo \"=== recent hook mentions ===\"; grep -riln \"PostToolUse\\\\|hook\" \"C:/Users/Michael/.qoder/logs\" 2>/dev/null | head -5)",
+      "Bash(command -v jq && jq --version; echo \"---\"; command -v pwsh && pwsh -v 2>/dev/null; echo \"---\"; powershell -NoProfile -Command '$PSVersionTable.PSVersion.ToString\\(\\)')"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "log-change",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .qoder/hooks/log-change.ps1"
+          }
+        ]
+      }
+    ]
+  }
+}
