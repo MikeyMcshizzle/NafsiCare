@@ -14,7 +14,7 @@ export default function PatientHeader({ patient, onEdit, onRunEngine, engineRunn
   return (
     <header>
       <Link
-        to="/"
+        to="/patients"
         className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />

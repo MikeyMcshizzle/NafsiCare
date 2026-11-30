@@ -6,11 +6,13 @@ import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/patient";
 
-const NAV = [{ to: "/", label: "Patients", icon: Users }];
+const NAV = [{ to: "/patients", label: "Patients", icon: Users }];
 
 export default function Sidebar({ onNavigate, compact = false }) {
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const signOut = () =>
+    logout().catch(() => window.alert("Sign-out failed. You are still signed in. Try again."));
 
   return (
     <div
@@ -20,7 +22,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
       )}
     >
       <Link
-        to="/"
+        to="/patients"
         onClick={onNavigate}
         aria-label="Patients"
         className={cn("flex items-center", compact ? "justify-center" : "px-2")}
@@ -31,7 +33,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
       <nav className="mt-9 flex flex-col gap-1">
         {!compact && <p className="eyebrow px-3 pb-2">Workspace</p>}
         {NAV.map((item) => {
-          const active = item.to === "/" ? pathname === "/" || pathname.startsWith("/patients") : pathname.startsWith(item.to);
+          const active = pathname.startsWith(item.to);
           const Icon = item.icon;
           return (
             <Link
@@ -66,7 +68,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
             </span>
             <button
               type="button"
-              onClick={() => logout()}
+              onClick={signOut}
               aria-label="Sign out"
               title="Sign out"
               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
@@ -79,10 +81,10 @@ export default function Sidebar({ onNavigate, compact = false }) {
             <div className="rounded-xl border border-border/70 bg-card/70 px-3 py-3">
               <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary" strokeWidth={1.8} />
-                Private to your account
+                Prototype
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground/80">
-                Patient records are visible only to you.
+                Synthetic data only. Records stay in this browser and are not private between accounts.
               </p>
             </div>
 
@@ -96,7 +98,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
               </div>
               <button
                 type="button"
-                onClick={() => logout()}
+                onClick={signOut}
                 aria-label="Sign out"
                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >

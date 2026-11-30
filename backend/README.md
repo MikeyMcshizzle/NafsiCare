@@ -11,7 +11,7 @@ Backend development is underway on `docs/safe-foundation-and-product-scope`. Thi
 
 ## Important limitations
 
-This is a development foundation, **not a clinical system**. The LSM engine is volatile, single-process, non-durable, and not encrypted. It has no authentication or authorization and must not be used to store patient data, credentials, or other sensitive information. The API does not expose storage write operations. No diagnosis, treatment, triage, or other clinical decision functionality is implemented. Do not connect real users or sensitive data until privacy, security, access-control, audit, retention, and clinical-safety requirements have been designed and reviewed.
+This is a development foundation, **not a clinical system**. The LSM engine is volatile, single-process, non-durable, and not encrypted. Sign-in exists for accounts, but there is no per-patient authorization, and it must not be used to store patient data, credentials, or other sensitive information. The API does not expose engine write operations. Accounts and sessions are stored in SQLite; see the root README. No diagnosis, treatment, triage, or other clinical decision functionality is implemented. Do not connect real users or sensitive data until privacy, security, access-control, audit, retention, and clinical-safety requirements have been designed and reviewed.
 
 Langflow and Base44 are not connected yet. Their integration needs explicit deployment settings and an authenticated API contract before implementation.
 
@@ -25,7 +25,7 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 cp .env.example .env
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 Run tests with `pytest`. Endpoints: `/healthz`, `/api/v1/health`, `/api/v1/capabilities`. Interactive docs are available at `/docs` in development.

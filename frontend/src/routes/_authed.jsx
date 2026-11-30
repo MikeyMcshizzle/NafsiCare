@@ -1,10 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthGateError, requireSignedIn } from "@/components/auth/AuthGate";
+import { requireSignedIn } from "@/components/auth/AuthGate";
+import SessionGuard from "@/components/auth/SessionGuard";
 import AppShell from "@/components/AppShell";
 
 export const Route = createFileRoute("/_authed")({
   ssr: false,
   beforeLoad: requireSignedIn,
-  errorComponent: AuthGateError,
-  component: AppShell,
+  component: Workspace,
 });
+
+function Workspace() {
+  const { user } = Route.useRouteContext();
+  return (
+    <SessionGuard userId={user.id}>
+      <AppShell />
+    </SessionGuard>
+  );
+}

@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import PatientRow from "@/components/patients/PatientRow";
 import PatientFormDialog from "@/components/patients/PatientFormDialog";
 
-export const Route = createFileRoute("/_authed/")({
+export const Route = createFileRoute("/_authed/patients/")({
   head: () => ({
     meta: [
       { title: "Patients · Nafsi Engine" },

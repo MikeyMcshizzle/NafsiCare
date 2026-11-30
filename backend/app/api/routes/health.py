@@ -26,15 +26,20 @@ def capabilities() -> dict[str, object]:
     """Describe available development capabilities and their safety limits."""
     return {
         "status": "development",
-        "capabilities": ["health-check", "in-memory-lsm-key-value-engine"],
+        "capabilities": [
+            "health-check",
+            "in-memory-lsm-key-value-engine",
+            "password-sign-in",
+        ],
         "storage": {
             "persistent": False,
             "sensitive_data_allowed": False,
             "stats": engine.stats(),
         },
         "not_implemented": [
-            "authentication-and-authorization",
-            "persistent-database",
+            "multi-factor-authentication",
+            "patient-authorization",
+            "persistent-clinical-database",
             "langflow-integration",
             "clinical-workflows",
         ],

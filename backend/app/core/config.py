@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,6 +14,13 @@ class Settings(BaseSettings):
     # Comma-separated origins, e.g. https://your-base44-app.example
     cors_allowed_origins_raw: str = ""
 
+    # Local development database for accounts and sessions (never patient data).
+    database_path: str = str(Path(__file__).resolve().parents[2] / "nafsicare.db")
+    # Comma-separated host names this API answers to.
+    allowed_hosts_raw: str = "localhost,127.0.0.1"
+    session_idle_minutes: int = 30
+    session_max_hours: int = 12
+
     # Reserved configuration for the later Langflow integration. No flows are
     # invoked by this foundation release.
     langflow_base_url: str = ""
@@ -23,6 +31,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def allowed_hosts(self) -> list[str]:
+        return [host.strip() for host in self.allowed_hosts_raw.split(",") if host.strip()]
 
     @property
     def cors_origins(self) -> list[str]:

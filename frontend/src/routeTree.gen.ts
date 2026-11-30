@@ -9,24 +9,21 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MfaRouteImport } from './routes/mfa'
-import { Route as RegisterRouteImport } from './routes/register'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as ApiTimeRouteImport } from './routes/api/time'
+import { Route as AuthedPatientsIndexRouteImport } from './routes/_authed/patients.index'
 import { Route as AuthedPatientsPatientIdRouteImport } from './routes/_authed/patients.$patientId'
 import { Route as AuthedPatientsPatientIdTimelineRouteImport } from './routes/_authed/patients.$patientId_.timeline'
 
-const AuthedRoute = AuthedRouteImport.update({
-  id: '/_authed',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -34,30 +31,15 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MfaRoute = MfaRouteImport.update({
-  id: '/mfa',
-  path: '/mfa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthedIndexRoute = AuthedIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const ApiTimeRoute = ApiTimeRouteImport.update({
   id: '/api/time',
   path: '/api/time',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedPatientsIndexRoute = AuthedPatientsIndexRouteImport.update({
+  id: '/patients/',
+  path: '/patients/',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedPatientsPatientIdRoute = AuthedPatientsPatientIdRouteImport.update({
   id: '/patients/$patientId',
@@ -72,101 +54,80 @@ const AuthedPatientsPatientIdTimelineRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthedIndexRoute
-  '/forgot-password': typeof ForgotPasswordRoute
+  '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/mfa': typeof MfaRoute
-  '/register': typeof RegisterRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/api/time': typeof ApiTimeRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
+  '/patients/': typeof AuthedPatientsIndexRoute
   '/patients/$patientId/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRoutesByTo {
-  '/forgot-password': typeof ForgotPasswordRoute
+  '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/mfa': typeof MfaRoute
-  '/register': typeof RegisterRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/api/time': typeof ApiTimeRoute
-  '/': typeof AuthedIndexRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
+  '/patients': typeof AuthedPatientsIndexRoute
   '/patients/$patientId/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
-  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/mfa': typeof MfaRoute
-  '/register': typeof RegisterRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/api/time': typeof ApiTimeRoute
-  '/_authed/': typeof AuthedIndexRoute
   '/_authed/patients/$patientId': typeof AuthedPatientsPatientIdRoute
+  '/_authed/patients/': typeof AuthedPatientsIndexRoute
   '/_authed/patients/$patientId_/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/forgot-password'
     | '/login'
-    | '/mfa'
-    | '/register'
-    | '/reset-password'
     | '/api/time'
     | '/patients/$patientId'
+    | '/patients/'
     | '/patients/$patientId/timeline'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/forgot-password'
-    | '/login'
-    | '/mfa'
-    | '/register'
-    | '/reset-password'
-    | '/api/time'
     | '/'
+    | '/login'
+    | '/api/time'
     | '/patients/$patientId'
+    | '/patients'
     | '/patients/$patientId/timeline'
   id:
     | '__root__'
+    | '/'
     | '/_authed'
-    | '/forgot-password'
     | '/login'
-    | '/mfa'
-    | '/register'
-    | '/reset-password'
     | '/api/time'
-    | '/_authed/'
     | '/_authed/patients/$patientId'
+    | '/_authed/patients/'
     | '/_authed/patients/$patientId_/timeline'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
-  MfaRoute: typeof MfaRoute
-  RegisterRoute: typeof RegisterRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiTimeRoute: typeof ApiTimeRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authed': {
       id: '/_authed'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -176,40 +137,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mfa': {
-      id: '/mfa'
-      path: '/mfa'
-      fullPath: '/mfa'
-      preLoaderRoute: typeof MfaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/register': {
-      id: '/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authed/': {
-      id: '/_authed/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthedIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/api/time': {
       id: '/api/time'
       path: '/api/time'
       fullPath: '/api/time'
       preLoaderRoute: typeof ApiTimeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/patients/': {
+      id: '/_authed/patients/'
+      path: '/patients'
+      fullPath: '/patients/'
+      preLoaderRoute: typeof AuthedPatientsIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/patients/$patientId': {
       id: '/_authed/patients/$patientId'
@@ -229,14 +169,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
-  AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedPatientsPatientIdRoute: typeof AuthedPatientsPatientIdRoute
+  AuthedPatientsIndexRoute: typeof AuthedPatientsIndexRoute
   AuthedPatientsPatientIdTimelineRoute: typeof AuthedPatientsPatientIdTimelineRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
-  AuthedIndexRoute: AuthedIndexRoute,
   AuthedPatientsPatientIdRoute: AuthedPatientsPatientIdRoute,
+  AuthedPatientsIndexRoute: AuthedPatientsIndexRoute,
   AuthedPatientsPatientIdTimelineRoute: AuthedPatientsPatientIdTimelineRoute,
 }
 
@@ -244,12 +184,9 @@ const AuthedRouteWithChildren =
   AuthedRoute._addFileChildren(AuthedRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
-  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
-  MfaRoute: MfaRoute,
-  RegisterRoute: RegisterRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
   ApiTimeRoute: ApiTimeRoute,
 }
 export const routeTree = rootRouteImport

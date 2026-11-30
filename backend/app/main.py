@@ -1,11 +1,17 @@
 """FastAPI application entry point."""
 
 import logging
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 
+from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
+from app.auth import store
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -15,7 +21,14 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.init_db()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.app_name,
     version=settings.app_version,
     description="Backend foundation for the Psychiatry AI Platform.",
@@ -30,7 +43,22 @@ if settings.cors_origins:
         allow_headers=["Authorization", "Content-Type"],
     )
 
+# Refuses requests addressed to other host names (DNS rebinding).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, __: RequestValidationError) -> JSONResponse:
+    """Never echo the submitted values, which can include a password."""
+    return JSONResponse(
+        {"detail": "The request was not valid."},
+        status_code=422,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 app.include_router(health_router, prefix=settings.api_prefix)
+app.include_router(auth_router, prefix=settings.api_prefix)
 
 
 @app.get("/healthz", include_in_schema=False)

@@ -30,4 +30,5 @@ def test_capabilities_are_explicit_about_development_limits() -> None:
     assert "in-memory-lsm-key-value-engine" in body["capabilities"]
     assert body["storage"]["persistent"] is False
     assert body["storage"]["sensitive_data_allowed"] is False
-    assert "authentication-and-authorization" in body["not_implemented"]
+    assert "multi-factor-authentication" in body["not_implemented"]
+    assert "patient-authorization" in body["not_implemented"]

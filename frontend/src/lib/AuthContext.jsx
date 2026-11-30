@@ -1,48 +1,36 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useMemo } from "react";
+import { authApi } from "@/lib/authApi";
 
-const DEV_USER = {
-  id: "local-dev-user",
-  full_name: "Dr. Michael",
-  email: "clinician@nafsi.local",
-};
-
+// The backend decides who is signed in. A failed check throws, so access is denied.
 export const authQuery = queryOptions({
   queryKey: ["auth", "me"],
-  queryFn: async () => {
-    const isLoggedOut = localStorage.getItem("nafsi_dev_logged_out") === "true";
-    if (isLoggedOut) return { user: null, error: null };
-    return { user: DEV_USER, error: null };
-  },
-  staleTime: Infinity,
+  queryFn: authApi.me,
+  staleTime: 0,
   retry: false,
+  // Always ask, even if the browser thinks it is offline, so a check never silently stalls.
+  networkMode: "always",
 });
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
-  const { data, error, isPending } = useQuery(authQuery);
+  // Pages that need the user fetch it through the route gate; public pages do not ask.
+  const { data } = useQuery({ ...authQuery, enabled: false });
 
   const value = useMemo(
     () => ({
-      user: data?.user ?? null,
-      isAuthenticated: !!data?.user,
-      isLoadingAuth: isPending,
-      authError:
-        data?.error ??
-        (error ? { type: "unknown", message: error.message ?? "Failed to load session" } : null),
-      refresh: () => queryClient.fetchQuery({ ...authQuery, staleTime: 0 }),
+      user: data ?? null,
+      isAuthenticated: !!data,
+      // Throws if the server did not confirm, so we never claim a sign-out that failed.
       logout: async () => {
-        localStorage.setItem("nafsi_dev_logged_out", "true");
-        queryClient.setQueryData(authQuery.queryKey, { user: null, error: null });
-        window.location.href = "/login";
-      },
-      navigateToLogin: () => {
-        window.location.href = "/login";
+        await authApi.logout();
+        queryClient.clear();
+        window.location.assign("/login");
       },
     }),
-    [data, error, isPending, queryClient],
+    [data, queryClient],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
