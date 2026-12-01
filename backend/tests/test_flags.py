@@ -59,7 +59,8 @@ def test_ignoring_needs_a_reason_and_goes_to_the_supervisor():
     ignored = alice.post(f"{flag}/ignore", json=IGNORE)
     assert ignored.json()["status"] == "escalated"
     assert events(ignored) == ["raised", "ignored", "escalated"]
-    assert alice.post(f"{flag}/acknowledge", json=ACK).status_code == 409
+    late = alice.post(f"{flag}/acknowledge", json=ACK)
+    assert (late.json()["status"], events(late)[-1]) == ("escalated", "late_action")
     seen = sam.get(item)
     assert len(sam.get(f"{API}/escalations").json()) == 1
     passage = seen.json()["passages"][0]

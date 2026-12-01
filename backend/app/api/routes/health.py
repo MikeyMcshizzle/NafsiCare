@@ -33,6 +33,7 @@ def capabilities() -> dict[str, object]:
             "clinician-owned-patients-and-notes",
             "risk-term-screen-on-note-save",
             "risk-flags-responses-and-log",
+            "flag-reminders-and-daily-summary",
         ],
         "storage": {
             "persistent": False,
@@ -44,7 +45,7 @@ def capabilities() -> dict[str, object]:
             "supervisor-and-covering-clinician-access",
             "audit-log",
             "approved-risk-term-list",
-            "flag-reminders-and-notifications",
+            "push-and-sms-notifications",
             "langflow-integration",
             "clinical-workflows",
         ],

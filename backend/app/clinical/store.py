@@ -143,7 +143,7 @@ def create_note(
                 now(),
             ),
         )
-        if screening["status"] == "matched":
+        if screening["status"] in ("matched", "failed"):
             raise_flag(db, rows[0]["id"], clinician_id)
         return db.execute(NOTE_SELECT + "WHERE notes.id = ?", (rows[0]["id"],)).fetchone()
 

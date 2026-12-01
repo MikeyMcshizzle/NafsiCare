@@ -1,5 +1,8 @@
 """Risk flags, the responses to them, and their log.
 
+A flag is raised when a term matched, and also when the screen failed: an unchecked note
+needs the same response.
+
 A flag's status comes from its latest log entry. Nothing here can be updated or deleted.
 An ignored flag goes to the clinician's current supervisor. With no usable supervisor it
 stays unresolved as "escalation_failed" until one exists or the clinician acts.
@@ -44,13 +47,28 @@ BEGIN SELECT RAISE(ABORT, 'the flag log cannot be deleted'); END;
 CREATE TRIGGER IF NOT EXISTS flag_events_no_replace BEFORE INSERT ON flag_events
 WHEN EXISTS (SELECT 1 FROM flag_events WHERE id = NEW.id)
 BEGIN SELECT RAISE(ABORT, 'the flag log cannot be replaced'); END;
--- Notes that matched before flags existed get their flag now.
+-- What a clinician did after a flag had already escalated. It does not change the status.
+CREATE TABLE IF NOT EXISTS flag_late_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    flag_id INTEGER NOT NULL REFERENCES flags(id),
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    detail TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS flag_late_actions_no_update BEFORE UPDATE ON flag_late_actions
+BEGIN SELECT RAISE(ABORT, 'the flag log cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS flag_late_actions_no_delete BEFORE DELETE ON flag_late_actions
+BEGIN SELECT RAISE(ABORT, 'the flag log cannot be deleted'); END;
+CREATE TRIGGER IF NOT EXISTS flag_late_actions_no_replace BEFORE INSERT ON flag_late_actions
+WHEN EXISTS (SELECT 1 FROM flag_late_actions WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'the flag log cannot be replaced'); END;
+-- Earlier matched or failed screenings without a flag get one now.
 INSERT INTO flags (note_id, clinician_id, created_at)
     SELECT notes.id, patients.clinician_id, note_screenings.created_at
     FROM note_screenings
     JOIN notes ON notes.id = note_screenings.note_id
     JOIN patients ON patients.id = notes.patient_id
-    WHERE note_screenings.status = 'matched'
+    WHERE note_screenings.status IN ('matched', 'failed')
     AND notes.id NOT IN (SELECT note_id FROM flags);
 INSERT INTO flag_events (flag_id, actor_id, event, created_at)
     SELECT id, clinician_id, 'raised', created_at FROM flags
@@ -64,6 +82,7 @@ SELECT * FROM (
     SELECT flags.id, flags.note_id, flags.clinician_id, flags.created_at,
         owner.full_name AS clinician_name, notes.patient_id, notes.title, notes.content,
         note_screenings.matches, note_screenings.list_approved,
+        note_screenings.status AS cause,
         note_marks.reason AS mark_reason, boss.id AS boss_id,
         CASE
             WHEN last.event IN ('acknowledged', 'supervisor_closed') THEN 'closed'
@@ -86,6 +105,10 @@ UNRESOLVED_FIRST = " ORDER BY status = 'closed', id DESC LIMIT ? OFFSET ?"
 
 
 class WrongState(Exception):
+    pass
+
+
+class WrongReason(Exception):
     pass
 
 
@@ -119,7 +142,15 @@ def _with_log(db, flag) -> dict:
         "ORDER BY flag_events.id",
         (flag["id"],),
     ).fetchall()
-    return {**dict(flag), "events": [dict(e) for e in events]}
+    late = db.execute(
+        "SELECT 'late_action' AS event, users.full_name AS actor_name, NULL AS reason, "
+        "detail, flag_late_actions.created_at FROM flag_late_actions "
+        "JOIN users ON users.id = flag_late_actions.actor_id WHERE flag_id = ? "
+        "ORDER BY flag_late_actions.id",
+        (flag["id"],),
+    ).fetchall()
+    entries = sorted((dict(e) for e in [*events, *late]), key=lambda e: e["created_at"])
+    return {**dict(flag), "events": entries}
 
 
 def list_flags(user_id: int, supervising: bool, limit: int, offset: int) -> list[dict]:
@@ -141,14 +172,22 @@ def get_flag(user_id: int, flag_id: int, supervising: bool) -> dict | None:
 
 
 def acknowledge(clinician_id: int, flag_id: int, action: str) -> dict | None:
+    """Close the flag, or, once it has escalated, only add the action to the log."""
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         flag = _find(db, clinician_id, flag_id, False)
         if not flag:
             return None
-        if flag["status"] not in ("open", "escalation_failed"):
+        if flag["status"] == "closed":
             raise WrongState
-        add_event(db, flag_id, clinician_id, "acknowledged", detail=action)
+        if flag["status"] == "escalated":
+            db.execute(
+                "INSERT INTO flag_late_actions (flag_id, actor_id, detail, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (flag_id, clinician_id, action, now()),
+            )
+        else:
+            add_event(db, flag_id, clinician_id, "acknowledged", detail=action)
         return _with_log(db, _find(db, clinician_id, flag_id, False))
 
 
@@ -160,6 +199,8 @@ def ignore(clinician_id: int, flag_id: int, reason: str, detail: str) -> dict | 
             return None
         if flag["status"] not in ("open", "escalation_failed"):
             raise WrongState
+        if flag["cause"] == "failed" and reason == "false_match":
+            raise WrongReason
         add_event(db, flag_id, clinician_id, "ignored", reason=reason, detail=detail)
         outcome = "escalated" if flag["boss_id"] else "escalation_failed"
         add_event(db, flag_id, clinician_id, outcome, supervisor_id=flag["boss_id"])

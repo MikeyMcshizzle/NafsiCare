@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.auth import no_store, same_origin
 from app.api.routes.patients import Clinician, Input, Limit, Offset, PatientId
-from app.clinical import flags
+from app.clinical import alerts, flags
 
 router = APIRouter(tags=["flags"], dependencies=[Depends(no_store)])
 
@@ -42,6 +42,7 @@ class Event(BaseModel):
 
 class Flag(BaseModel):
     id: int
+    cause: Literal["matched", "failed"]  # "failed": the note was never screened.
     status: Literal["open", "closed", "escalated", "escalation_failed"]
     patient_reference: str
     clinician_name: str
@@ -56,6 +57,13 @@ def when(seconds: float) -> datetime:
     return datetime.fromtimestamp(seconds, timezone.utc)
 
 
+def as_event(entry: dict) -> Event:
+    # The timer records silence under the clinician's account; do not attribute it to them.
+    silent = entry["event"].startswith("escalat") and entry["detail"] == alerts.SILENT
+    actor = "System" if silent else entry["actor_name"]
+    return Event(**{**entry, "actor_name": actor, "created_at": when(entry["created_at"])})
+
+
 def as_flag(row: dict) -> Flag:
     """Deliberately carries no patient name and not the whole note."""
     passages = [
@@ -64,6 +72,7 @@ def as_flag(row: dict) -> Flag:
     ]
     return Flag(
         id=row["id"],
+        cause=row["cause"],
         status=row["status"],
         patient_reference=f"P-{row['patient_id']:06d}",
         clinician_name=row["clinician_name"],
@@ -71,9 +80,7 @@ def as_flag(row: dict) -> Flag:
         note_marked_wrong=row["mark_reason"] is not None,
         passages=list(dict.fromkeys(passages)),
         created_at=when(row["created_at"]),
-        events=[
-            Event(**{**e, "created_at": when(e["created_at"])}) for e in row["events"]
-        ],
+        events=[as_event(e) for e in row["events"]],
     )
 
 
@@ -88,6 +95,10 @@ def respond(action, *args) -> Flag:
         return found(action(*args))
     except flags.WrongState:
         raise HTTPException(status_code=409, detail="This flag is not waiting for you.")
+    except flags.WrongReason:
+        raise HTTPException(
+            status_code=422, detail="Nothing was matched, so this cannot be a false match."
+        )
 
 
 @router.get("/flags", response_model=list[Flag])
@@ -109,7 +120,9 @@ def acknowledge(flag_id: FlagId, body: Acknowledge, user: Clinician):
 @router.post("/flags/{flag_id}/ignore", response_model=Flag,
              dependencies=[Depends(same_origin)])
 def ignore(flag_id: FlagId, body: Ignore, user: Clinician):
-    return respond(flags.ignore, user["id"], flag_id, body.reason, body.detail)
+    flag = respond(flags.ignore, user["id"], flag_id, body.reason, body.detail)
+    alerts.safe_tick()  # Alert the supervisor at once.
+    return flag
 
 
 @router.get("/escalations", response_model=list[Flag])
@@ -125,4 +138,6 @@ def escalation(flag_id: FlagId, user: Clinician):
 @router.post("/escalations/{flag_id}/decision", response_model=Flag,
              dependencies=[Depends(same_origin)])
 def decision(flag_id: FlagId, body: Decision, user: Clinician):
-    return found(flags.decide(user["id"], flag_id, body.decision == "close", body.detail))
+    flag = found(flags.decide(user["id"], flag_id, body.decision == "close", body.detail))
+    alerts.safe_tick()  # A reopened flag needs the clinician again.
+    return flag

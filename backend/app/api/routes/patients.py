@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.api.routes.auth import current_user, no_store, same_origin
-from app.clinical import store
+from app.clinical import alerts, store
 from app.safety.screen import screen
 
 router = APIRouter(prefix="/patients", tags=["patients"], dependencies=[Depends(no_store)])
@@ -109,7 +109,7 @@ def as_note(row) -> Note:
     if data.get("screen_status"):
         note.screening = Screening(
             status=data["screen_status"],
-            urgent=data["screen_status"] == "matched",
+            urgent=data["screen_status"] in ("matched", "failed"),
             list_approved=bool(data["screen_list_approved"]),
             matches=json.loads(data["screen_matches"]),
         )
@@ -164,6 +164,8 @@ def create_note(patient_id: PatientId, body: NoteInput, clinician: Clinician):
     )
     if not row:
         raise HTTPException(status_code=404, detail="Patient not found.")
+    if row["flag_id"]:
+        alerts.safe_tick()  # Alert at once rather than at the next timer run.
     return as_note(row)
 
 

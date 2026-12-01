@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # Comma-separated host names this API answers to.
     allowed_hosts_raw: str = "localhost,127.0.0.1"
     risk_terms_path: str = str(Path(__file__).resolve().parents[1] / "safety" / "risk_terms.csv")
+    scheduler_enabled: bool = True
+    scheduler_interval_seconds: float = 5
     session_idle_minutes: int = 30
     session_max_hours: int = 12
 

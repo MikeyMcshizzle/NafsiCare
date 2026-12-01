@@ -11,17 +11,20 @@
 - Risk term screen runs when a note is saved. It uses **placeholder test terms only**;
   no clinician-approved list is installed, so it detects no real risk language.
 
-- A matched note raises a flag. Clinicians acknowledge it or ignore it with a reason; ignored
-  flags go to the supervisor. Backend only. See `REVIEW.md` before any launch.
+- A matched note, or one whose screen failed, raises a flag. Clinicians acknowledge it or ignore it with a reason; ignored
+  flags go to the supervisor. Backend only.
+- Unanswered flags get reminders, then escalate at 240 seconds. End-of-day summary of ignored
+  flags. Alerts are saved only; nothing reaches a phone or screen. Run one server process.
+- See `REVIEW.md` before any launch.
 
 ## Not done
 - Screens still keep patient data in browser localStorage; they do not use the new backend yet.
-- No MFA, general audit log, reminders or notifications. The database is not encrypted.
+- No MFA, general audit log, push or SMS notifications. The database is not encrypted.
 - Supervisors cannot read patient records.
 
 ## Next
 1. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
-2. Reminders and end-of-day summary, then web push.
+2. Web push, later SMS.
 
 ## Rules still to be built
 - Marked notes are left out of diagnostic suggestions (when suggestions use stored notes).

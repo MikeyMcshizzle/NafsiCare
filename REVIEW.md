@@ -16,11 +16,19 @@ The author of this code also wrote its tests.
 ## Safety gaps
 - [ ] Only placeholder terms installed; psychologist's list and examples still to be tested and approved
 - [ ] Flags from an unapproved list behave like any other (only labelled)
-- [ ] A `failed` screen raises no flag and alerts nobody
+- [ ] A broken term list flags every new note; no one responsible for the system is told
+- [ ] A supervisor receiving a failed-screen flag sees no note text to judge it by
+- [ ] Failed-screen notes are not screened again after the list is repaired
 - [ ] Screens do not show screening results or flags
-- [ ] An unanswered flag never escalates (reminders not built)
+- [ ] Reminder timer code (`clinical/alerts.py`, `routes/alerts.py`) not independently reviewed
+- [ ] Is 240 seconds before escalation realistic during a session? Ask the psychologist
+- [ ] Nothing runs while the server is off; after a restart overdue flags escalate without reminders
+- [ ] A stopped or failing timer is only written to the server log
+- [ ] One server process only; no test of running the timer under real load
+- [ ] Alerts cannot be marked as read, and nothing delivers them yet
+- [ ] End of day is one time every day; no days off, leave or shifts past midnight
 - [ ] `escalation_failed` is only visible to the clinician; no one else is told
-- [ ] A disabled clinician's open flags are visible to no one
+- [ ] A disabled clinician's flags escalate by silence, and are stuck if no supervisor is usable
 - [ ] No covering clinician when the assigned one is unavailable
 - [ ] After a supervisor reopens a flag the clinician may ignore it again, with no limit
 - [ ] Disabled supervisors stay assigned to their clinicians

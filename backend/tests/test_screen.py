@@ -74,6 +74,14 @@ def test_note_is_saved_and_marked_failed_when_the_list_is_missing(tmp_path, monk
     saved = alice.post(url, json={"session_date": "2026-12-01", "content": "Synthetic."})
     assert saved.status_code == 201
     assert saved.json()["screening"]["status"] == "failed"
+    assert saved.json()["screening"]["urgent"] is True
+    flag = f"{API}/flags/{saved.json()['flag_id']}"
+    seen = alice.get(flag).json()
+    assert (seen["cause"], seen["status"], seen["passages"]) == ("failed", "open", [])
+    false_match = {"reason": "false_match", "detail": "Synthetic."}
+    assert alice.post(f"{flag}/ignore", json=false_match).status_code == 422
+    ignored = alice.post(f"{flag}/ignore", json={**false_match, "reason": "other"})
+    assert ignored.json()["status"] == "escalation_failed"
     assert alice.get(url).json()[0]["screening"]["status"] == "failed"
 
 
