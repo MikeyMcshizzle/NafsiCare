@@ -94,6 +94,7 @@ class Note(BaseModel):
     created_at: datetime
     mark: Mark | None = None  # Set when the author has marked the note as wrong.
     screening: Screening = Screening()
+    flag_id: int | None = None
 
 
 def as_model(model, row):

@@ -9,6 +9,7 @@ import json
 import sqlite3
 
 from app.auth.store import connect, now
+from app.clinical.flags import raise_flag
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS patients (
@@ -75,11 +76,13 @@ SELECT notes.*, note_marks.reason AS mark_reason,
     note_marks.created_at AS mark_created_at,
     note_screenings.status AS screen_status,
     note_screenings.list_approved AS screen_list_approved,
-    note_screenings.matches AS screen_matches
+    note_screenings.matches AS screen_matches,
+    flags.id AS flag_id
 FROM notes
 JOIN patients ON patients.id = notes.patient_id
 LEFT JOIN note_marks ON note_marks.note_id = notes.id
 LEFT JOIN note_screenings ON note_screenings.note_id = notes.id
+LEFT JOIN flags ON flags.note_id = notes.id
 """
 
 
@@ -140,6 +143,8 @@ def create_note(
                 now(),
             ),
         )
+        if screening["status"] == "matched":
+            raise_flag(db, rows[0]["id"], clinician_id)
         return db.execute(NOTE_SELECT + "WHERE notes.id = ?", (rows[0]["id"],)).fetchone()
 
 
