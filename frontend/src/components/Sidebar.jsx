@@ -84,7 +84,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
                 Prototype
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground/80">
-                Synthetic data only. Records stay in this browser and are not private between accounts.
+                Synthetic data only. Patients and session notes are kept by the backend, per clinician. Documents and questions are still stored in this browser.
               </p>
             </div>
 

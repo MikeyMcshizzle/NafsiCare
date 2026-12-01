@@ -1,16 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, History, Pencil, Sparkles, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatDate, initials, calculateAge, GENDER_LABELS } from "@/lib/patient";
+import { ArrowLeft, History, Sparkles, Loader2 } from "lucide-react";
+import { formatDate, initials, calculateAge } from "@/lib/patient";
 
-const STATUS_STYLES = {
-  active: "bg-[hsl(155_38%_93%)] text-[hsl(158_45%_26%)]",
-  inactive: "bg-muted text-muted-foreground",
-  archived: "bg-muted text-muted-foreground/80",
-};
-
-export default function PatientHeader({ patient, onEdit, onRunEngine, engineRunning }) {
-  const status = patient.status || "active";
+export default function PatientHeader({ patient, onRunEngine, engineRunning }) {
   return (
     <header>
       <Link
@@ -31,18 +23,8 @@ export default function PatientHeader({ patient, onEdit, onRunEngine, engineRunn
               <h1 className="font-display text-[2.1rem] leading-[1.05] tracking-tight sm:text-[2.45rem]">
                 {patient.full_name}
               </h1>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em]",
-                  STATUS_STYLES[status] ?? STATUS_STYLES.inactive,
-                )}
-              >
-                {status}
-              </span>
             </div>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground">
-              <span className="font-mono text-[11.5px]">{patient.mrn || "No MRN"}</span>
-              <span className="text-border">|</span>
               <span>DOB {formatDate(patient.date_of_birth)}</span>
               <span className="text-border">|</span>
               <span>
@@ -50,8 +32,6 @@ export default function PatientHeader({ patient, onEdit, onRunEngine, engineRunn
                   ? `${calculateAge(patient.date_of_birth)} yrs`
                   : "—"}
               </span>
-              <span className="text-border">|</span>
-              <span>{GENDER_LABELS[patient.gender] ?? "Undisclosed"}</span>
             </p>
           </div>
         </div>
@@ -78,14 +58,6 @@ export default function PatientHeader({ patient, onEdit, onRunEngine, engineRunn
             <History className="h-3.5 w-3.5" strokeWidth={1.8} />
             Timeline
           </Link>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-card px-3.5 py-2 text-[12.5px] font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:text-foreground"
-          >
-            <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
-            Edit chart
-          </button>
         </div>
       </div>
     </header>

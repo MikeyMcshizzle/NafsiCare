@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { NotebookPen, Plus, Trash2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
-import { deleteSessionNote, ingestSessionNote } from "@/lib/server-fns";
+import { AlertTriangle, NotebookPen, Plus } from "lucide-react";
+import { clinicalApi } from "@/lib/clinicalApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +14,53 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/patient";
+
+const REASONS = {
+  wrong_patient: "Wrong patient",
+  wrong_content: "Wrong content",
+  duplicate: "Duplicate",
+};
+
+// What the risk screen found. "No match" is not an assessment that the person is safe.
+function Screening({ screening }) {
+  if (screening.urgent) {
+    const failed = screening.status === "failed";
+    return (
+      <div role="alert" className="mt-2 rounded-xl border border-destructive/50 bg-destructive/5 px-3 py-2.5">
+        <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-destructive">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          Urgent
+        </p>
+        <p className="mt-1 text-[12.5px] leading-relaxed">
+          {failed
+            ? "This note could not be screened. Read it for risk yourself."
+            : "This note contains language on the risk list. Review it now."}
+        </p>
+        {screening.matches.map((match, index) => (
+          <p key={index} className="mt-1 text-[12px] italic text-foreground/80">
+            “{match.excerpt}”
+          </p>
+        ))}
+        {!screening.list_approved && !failed && (
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            The term list is a placeholder and has not been approved by a clinician.
+          </p>
+        )}
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Recording your response is not available on screen yet.
+        </p>
+      </div>
+    );
+  }
+  const text =
+    screening.status === "no_match"
+      ? "No listed term matched. This is not an assessment of risk."
+      : "Not screened (saved before the risk screen existed).";
+  return <p className="mt-2 text-[11px] text-muted-foreground">{text}</p>;
+}
+
 
 export default function NotesSection({ patientId, notes, onChanged }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +69,10 @@ export default function NotesSection({ patientId, notes, onChanged }) {
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [marking, setMarking] = useState(null);
+  const [markReason, setMarkReason] = useState("wrong_patient");
+  const [markText, setMarkText] = useState("");
+  const [markError, setMarkError] = useState("");
 
   const reset = () => {
     setTitle("");
@@ -34,22 +83,20 @@ export default function NotesSection({ patientId, notes, onChanged }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (content.trim().length < 10) {
-      setError("Write at least a sentence so the note is searchable.");
+    if (!content.trim()) {
+      setError("Write something in the note.");
       return;
     }
     setSaving(true);
     setError("");
     try {
-      const note = await base44.entities.SessionNote.create({
-        patient_id: patientId,
+      const note = await clinicalApi.createNote(patientId, {
+        session_date: sessionDate || new Date().toLocaleDateString("en-CA"),
         title: title.trim() || "Session note",
-        session_date: sessionDate || new Date().toISOString().slice(0, 10),
-        content_text: content.trim(),
-        ingest_status: "processing",
+        content: content.trim(),
       });
-      await ingestSessionNote({ data: { noteId: note.id } });
-      toast.success("Session note added to the history");
+      if (note.screening.urgent) toast.error("Urgent: review this note now");
+      else toast.success("Session note saved");
       setOpen(false);
       reset();
       onChanged?.();
@@ -60,14 +107,27 @@ export default function NotesSection({ patientId, notes, onChanged }) {
     }
   };
 
-  const remove = async (note) => {
+  const submitMark = async (event) => {
+    event.preventDefault();
+    if (!markText.trim()) {
+      setMarkError("Say what was wrong.");
+      return;
+    }
+    setSaving(true);
+    setMarkError("");
     try {
-      await deleteSessionNote({ data: { noteId: note.id } });
-      toast.success("Note removed");
-    } catch (removeError) {
-      toast.error(removeError?.message || "Could not remove that note");
-    } finally {
+      await clinicalApi.markNote(patientId, marking.id, {
+        reason: markReason,
+        explanation: markText.trim(),
+      });
+      setMarking(null);
+      setMarkText("");
+      toast.success("Note marked as wrong. The original stays on record.");
       onChanged?.();
+    } catch (markFailure) {
+      setMarkError(markFailure?.message || "Could not mark this note.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -77,7 +137,7 @@ export default function NotesSection({ patientId, notes, onChanged }) {
         <div>
           <h2 className="text-[13.5px] font-medium tracking-tight">Session notes</h2>
           <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-            Written in the chart and indexed with everything else.
+            Saved notes cannot be edited or deleted. A wrong note can be marked.
           </p>
         </div>
         <button
@@ -95,7 +155,7 @@ export default function NotesSection({ patientId, notes, onChanged }) {
           <NotebookPen className="h-5 w-5 text-muted-foreground/50" strokeWidth={1.6} />
           <p className="mt-3 text-[13px] font-medium">No session notes yet</p>
           <p className="mt-1 max-w-xs text-[11.5px] leading-relaxed text-muted-foreground">
-            Log what happened in a session and it becomes part of the searchable history.
+            Log what happened in a session. It is screened for risk language when saved.
           </p>
         </div>
       ) : (
@@ -113,19 +173,29 @@ export default function NotesSection({ patientId, notes, onChanged }) {
                     {formatDate(note.session_date || note.created_date)}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => remove(note)}
-                  title="Remove note"
-                  aria-label="Remove note"
-                  className="shrink-0 rounded-lg p-1.5 text-muted-foreground/50 transition-colors hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {!note.mark && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMarking(note);
+                      setMarkError("");
+                    }}
+                    className="shrink-0 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Mark as wrong
+                  </button>
+                )}
               </div>
-              <p className="mt-2 line-clamp-4 whitespace-pre-line text-[12.5px] leading-relaxed text-foreground/75">
+              {note.mark && (
+                <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-[12px]">
+                  <span className="font-medium">Marked wrong: {REASONS[note.mark.reason]}.</span>{" "}
+                  {note.mark.explanation}
+                </p>
+              )}
+              <p className="mt-2 whitespace-pre-line text-[12.5px] leading-relaxed text-foreground/75">
                 {note.content_text}
               </p>
+              <Screening screening={note.screening} />
             </li>
           ))}
         </ul>
@@ -136,7 +206,7 @@ export default function NotesSection({ patientId, notes, onChanged }) {
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">New session note</DialogTitle>
             <DialogDescription className="text-[12.5px]">
-              Free text — it is split into chunks and searchable immediately.
+              Free text. It is screened for risk language when saved. Saved notes cannot be edited.
             </DialogDescription>
           </DialogHeader>
 
@@ -186,7 +256,53 @@ export default function NotesSection({ patientId, notes, onChanged }) {
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? "Indexing…" : "Save note"}
+                {saving ? "Saving…" : "Save note"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={marking !== null} onOpenChange={(value) => !value && setMarking(null)}>
+        <DialogContent className="rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Mark note as wrong</DialogTitle>
+            <DialogDescription className="text-[12.5px]">
+              Only the author can do this. The note stays on record and the mark cannot be undone.
+              If it raised an urgent flag, the flag stays open.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitMark} className="space-y-4">
+            <Select value={markReason} onValueChange={setMarkReason}>
+              <SelectTrigger aria-label="Reason">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(REASONS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Textarea
+              value={markText}
+              onChange={(event) => setMarkText(event.target.value)}
+              maxLength={500}
+              aria-label="What was wrong"
+              placeholder="What was wrong?"
+            />
+            {markError && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {markError}
+              </p>
+            )}
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="ghost" onClick={() => setMarking(null)} disabled={saving}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Mark as wrong"}
               </Button>
             </DialogFooter>
           </form>

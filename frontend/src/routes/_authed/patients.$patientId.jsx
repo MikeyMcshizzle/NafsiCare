@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useWorkspaceChrome } from "@/lib/WorkspaceChrome";
 import usePatientChart from "@/hooks/usePatientChart";
@@ -8,7 +8,6 @@ import DocumentsSection from "@/components/chart/DocumentsSection";
 import NotesSection from "@/components/chart/NotesSection";
 import QueryHistory from "@/components/chart/QueryHistory";
 import PatientDetails from "@/components/chart/PatientDetails";
-import PatientFormDialog from "@/components/patients/PatientFormDialog";
 import NafsiEnginePanel from "@/components/engine/NafsiEnginePanel";
 import EngineStatusTracker from "@/components/engine/EngineStatusTracker";
 import useNafsiEngine from "@/hooks/useNafsiEngine";
@@ -21,7 +20,6 @@ export const Route = createFileRoute("/_authed/patients/$patientId")({
 function PatientChartPage() {
   const { patientId } = Route.useParams();
   const { loading, patient, documents, notes, queries, notFound, refresh } = usePatientChart(patientId);
-  const [editing, setEditing] = useState(false);
   const engine = useNafsiEngine(patientId);
   const { setCompact } = useWorkspaceChrome();
 
@@ -60,10 +58,14 @@ function PatientChartPage() {
     <div className="space-y-6">
       <PatientHeader
         patient={patient}
-        onEdit={() => setEditing(true)}
         onRunEngine={engine.start}
         engineRunning={engine.running}
       />
+
+      <p className="rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
+        Patients and session notes are saved by the backend. Documents, history questions and the
+        differential are not connected to them yet, so the differential cannot see these notes.
+      </p>
 
       <EngineStatusTracker review={engine.review} running={engine.running} />
 
@@ -87,7 +89,6 @@ function PatientChartPage() {
             <div className="space-y-5">
               <PatientDetails
                 patient={patient}
-                documentCount={documents.length}
                 noteCount={notes.length}
               />
               <QueryHistory queries={queries} />
@@ -105,12 +106,6 @@ function PatientChartPage() {
         )}
       </div>
 
-      <PatientFormDialog
-        open={editing}
-        onOpenChange={setEditing}
-        patient={patient}
-        onSaved={refresh}
-      />
     </div>
   );
 }

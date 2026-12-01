@@ -5,6 +5,7 @@
 - Password sign-in checked by the backend, with admin-created accounts.
 - Landing page at `/`; patient list at `/patients`.
 
+- Screens: create patients, save notes, see risk-screen results, mark a wrong note.
 - Backend database for patients and notes, owned by one clinician; supervisor roles.
 - A note's author can mark it as wrong, with a reason. The note stays; the mark is permanent.
 
@@ -18,12 +19,14 @@
 - See `REVIEW.md` before any launch.
 
 ## Not done
-- Screens still keep patient data in browser localStorage; they do not use the new backend yet.
+- Patients and session notes use the backend. Documents, history questions and the
+  differential still use browser localStorage and cannot see backend notes. No patient editing.
 - No MFA, general audit log, push or SMS notifications. The database is not encrypted.
 - Supervisors cannot read patient records.
 
 ## Next
-1. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
+1. Screens for flags, alerts, supervisor decisions and working hours (parts 2 and 3).
+2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 2. Web push, later SMS.
 
 ## Rules still to be built

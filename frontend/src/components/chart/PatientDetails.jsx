@@ -1,12 +1,8 @@
 import { formatDate } from "@/lib/patient";
-import { GENDER_LABELS } from "@/lib/patient";
 
-export default function PatientDetails({ patient, documentCount, noteCount }) {
+export default function PatientDetails({ patient, noteCount }) {
   const rows = [
     { label: "Date of birth", value: formatDate(patient.date_of_birth) },
-    { label: "Gender", value: GENDER_LABELS[patient.gender] ?? "Undisclosed" },
-    { label: "MRN", value: patient.mrn || "—" },
-    { label: "Documents", value: documentCount },
     { label: "Session notes", value: noteCount },
     { label: "On panel since", value: formatDate(patient.created_date) },
   ];

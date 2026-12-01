@@ -19,7 +19,7 @@ The author of this code also wrote its tests.
 - [ ] A broken term list flags every new note; no one responsible for the system is told
 - [ ] A supervisor receiving a failed-screen flag sees no note text to judge it by
 - [ ] Failed-screen notes are not screened again after the list is repaired
-- [ ] Screens do not show screening results or flags
+- [ ] Urgent banner on a note has no response button yet (part 2); flags are not shown on screen
 - [ ] Reminder timer code (`clinical/alerts.py`, `routes/alerts.py`) not independently reviewed
 - [ ] Is 240 seconds before escalation realistic during a session? Ask the psychologist
 - [ ] Nothing runs while the server is off; after a restart overdue flags escalate without reminders
@@ -32,6 +32,13 @@ The author of this code also wrote its tests.
 - [ ] No covering clinician when the assigned one is unavailable
 - [ ] After a supervisor reopens a flag the clinician may ignore it again, with no limit
 - [ ] Disabled supervisors stay assigned to their clinicians
+
+## Screens (part 1)
+- [ ] New screen code (`lib/clinicalApi.js`, `NotesSection.jsx`, patient list and chart) not independently reviewed
+- [ ] Notes are not indexed for the differential or questions; old browser-stored documents may attach to backend patients by id
+- [ ] No patient editing, and no pagination past 100 patients or 100 notes
+- [ ] A session that ends while writing a note shows an error; the draft is not kept
+- [ ] Notes the clinician cannot mark (not the author) still show the button; the server refuses
 
 ## Access and data protection
 - [ ] Supervisor sees up to 150 characters each side of a match, plus a reason and short note: is this too much?
