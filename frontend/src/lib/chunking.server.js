@@ -67,10 +67,13 @@ export function chunkText(raw, { maxChars = 1400, overlap = 160, maxChunks = 300
   for (const { page, text } of splitPages(cleaned)) {
     const paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
     let buffer = "";
+    // True while the buffer holds text that is not in any chunk yet.
+    let unsaved = false;
 
     const flush = () => {
       const content = buffer.trim();
       if (!content) return;
+      unsaved = false;
       chunks.push({
         chunk_index: index,
         content_text: content.slice(0, 4000),
@@ -93,16 +96,19 @@ export function chunkText(raw, { maxChars = 1400, overlap = 160, maxChunks = 300
         for (let i = 0; i < paragraph.length; i += maxChars - overlap) {
           const slice = paragraph.slice(i, i + maxChars);
           buffer = buffer ? `${buffer}\n\n${slice}` : slice;
+          unsaved = true;
           if (buffer.length >= maxChars) flush();
           if (index >= maxChunks) return chunks;
         }
         continue;
       }
       buffer = buffer ? `${buffer}\n\n${paragraph}` : paragraph;
+      unsaved = true;
       if (buffer.length >= maxChars) flush();
       if (index >= maxChunks) return chunks;
     }
-    if (buffer.trim().length > overlap) flush();
+    // Keep all remaining text, however short: a brief note can carry urgent risk.
+    if (unsaved) flush();
   }
 
   return chunks.slice(0, maxChunks);
