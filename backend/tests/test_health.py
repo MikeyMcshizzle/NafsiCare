@@ -31,4 +31,5 @@ def test_capabilities_are_explicit_about_development_limits() -> None:
     assert body["storage"]["persistent"] is False
     assert body["storage"]["sensitive_data_allowed"] is False
     assert "multi-factor-authentication" in body["not_implemented"]
-    assert "patient-authorization" in body["not_implemented"]
+    assert "supervisor-and-covering-clinician-access" in body["not_implemented"]
+    assert "safety-screen" in body["not_implemented"]

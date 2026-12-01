@@ -4,6 +4,8 @@
     python -m app.manage reset-password
     python -m app.manage disable-user
     python -m app.manage enable-user
+    python -m app.manage set-role
+    python -m app.manage assign-supervisor
 """
 
 import argparse
@@ -24,7 +26,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m app.manage", description=__doc__)
     parser.add_argument(
         "command",
-        choices=["create-user", "reset-password", "disable-user", "enable-user"],
+        choices=[
+            "create-user",
+            "reset-password",
+            "disable-user",
+            "enable-user",
+            "set-role",
+            "assign-supervisor",
+        ],
     )
     command = parser.parse_args().command
 
@@ -36,6 +45,10 @@ def main() -> int:
             store.create_user(email, name, ask_new_password())
         elif command == "reset-password":
             store.reset_password(email, ask_new_password())
+        elif command == "set-role":
+            store.set_role(email, input("Role (clinician or supervisor): ").strip().lower())
+        elif command == "assign-supervisor":
+            store.assign_supervisor(email, input("Supervisor's email: "))
         else:
             store.set_active(email, command == "enable-user")
     except ValueError as error:

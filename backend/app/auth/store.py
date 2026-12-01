@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
+    role TEXT NOT NULL DEFAULT 'clinician' CHECK (role IN ('clinician', 'supervisor')),
+    supervisor_id INTEGER REFERENCES users(id),
     created_at REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -55,6 +57,15 @@ def connect() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     with connect() as db:
         db.executescript(SCHEMA)
+        # Databases created before roles existed gain the two new columns.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if "role" not in columns:
+            db.execute(
+                "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'clinician' "
+                "CHECK (role IN ('clinician', 'supervisor'))"
+            )
+        if "supervisor_id" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN supervisor_id INTEGER REFERENCES users(id)")
 
 
 def normalise_email(email: str) -> str:
@@ -121,6 +132,43 @@ def set_active(email: str, active: bool) -> None:
                 "DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)",
                 (email,),
             )
+
+
+def _account(db: sqlite3.Connection, email: str) -> sqlite3.Row:
+    user = db.execute(
+        "SELECT * FROM users WHERE email = ?", (normalise_email(email),)
+    ).fetchone()
+    _require_change(1 if user else 0)
+    return user
+
+
+def set_role(email: str, role: str) -> None:
+    if role not in ("clinician", "supervisor"):
+        raise ValueError("Role must be clinician or supervisor.")
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        user = _account(db, email)
+        supervises = db.execute(
+            "SELECT 1 FROM users WHERE supervisor_id = ?", (user["id"],)
+        ).fetchone()
+        if role == "clinician" and supervises:
+            raise ValueError("Reassign this supervisor's clinicians first.")
+        db.execute("UPDATE users SET role = ? WHERE id = ?", (role, user["id"]))
+
+
+def assign_supervisor(clinician_email: str, supervisor_email: str) -> None:
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        clinician = _account(db, clinician_email)
+        supervisor = _account(db, supervisor_email)
+        if clinician["id"] == supervisor["id"]:
+            raise ValueError("Nobody can supervise themselves.")
+        if supervisor["role"] != "supervisor" or not supervisor["is_active"]:
+            raise ValueError("Choose an active account with the supervisor role.")
+        db.execute(
+            "UPDATE users SET supervisor_id = ? WHERE id = ?",
+            (supervisor["id"], clinician["id"]),
+        )
 
 
 def reserve_attempt(email: str, address: str) -> int:

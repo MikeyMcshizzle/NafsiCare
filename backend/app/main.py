@@ -11,7 +11,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
+from app.api.routes.patients import router as patients_router
 from app.auth import store
+from app.clinical import store as clinical_store
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -24,6 +26,8 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store.init_db()
+    with store.connect() as db:
+        db.executescript(clinical_store.SCHEMA)
     yield
 
 
@@ -59,6 +63,7 @@ async def invalid_request(_: Request, __: RequestValidationError) -> JSONRespons
 
 app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
+app.include_router(patients_router, prefix=settings.api_prefix)
 
 
 @app.get("/healthz", include_in_schema=False)

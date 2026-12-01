@@ -30,6 +30,7 @@ def capabilities() -> dict[str, object]:
             "health-check",
             "in-memory-lsm-key-value-engine",
             "password-sign-in",
+            "clinician-owned-patients-and-notes",
         ],
         "storage": {
             "persistent": False,
@@ -38,8 +39,9 @@ def capabilities() -> dict[str, object]:
         },
         "not_implemented": [
             "multi-factor-authentication",
-            "patient-authorization",
-            "persistent-clinical-database",
+            "supervisor-and-covering-clinician-access",
+            "audit-log",
+            "safety-screen",
             "langflow-integration",
             "clinical-workflows",
         ],
