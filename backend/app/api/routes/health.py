@@ -31,6 +31,7 @@ def capabilities() -> dict[str, object]:
             "in-memory-lsm-key-value-engine",
             "password-sign-in",
             "clinician-owned-patients-and-notes",
+            "risk-term-screen-on-note-save",
         ],
         "storage": {
             "persistent": False,
@@ -41,7 +42,8 @@ def capabilities() -> dict[str, object]:
             "multi-factor-authentication",
             "supervisor-and-covering-clinician-access",
             "audit-log",
-            "safety-screen",
+            "approved-risk-term-list",
+            "risk-flags-and-notifications",
             "langflow-integration",
             "clinical-workflows",
         ],

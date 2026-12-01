@@ -8,13 +8,16 @@
 - Backend database for patients and notes, owned by one clinician; supervisor roles.
 - A note's author can mark it as wrong, with a reason. The note stays; the mark is permanent.
 
+- Risk term screen runs when a note is saved. It uses **placeholder test terms only**;
+  no clinician-approved list is installed, so it detects no real risk language.
+
 ## Not done
 - Screens still keep patient data in browser localStorage; they do not use the new backend yet.
-- No MFA, audit log, safety screen, flags or notifications. The database is not encrypted.
+- No MFA, audit log, flags or notifications. The database is not encrypted.
 - Supervisors cannot read patient records.
 
 ## Next
-1. Risk screen on note save.
+1. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 2. Flags, responses and append-only log.
 3. Reminders and end-of-day summary, then web push.
 

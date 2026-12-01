@@ -6,13 +6,16 @@
     python -m app.manage enable-user
     python -m app.manage set-role
     python -m app.manage assign-supervisor
+    python -m app.manage check-terms
 """
 
 import argparse
+import csv
 import getpass
 import sys
 
 from app.auth import store
+from app.safety.screen import LANGUAGES, load_terms
 
 
 def ask_new_password() -> str:
@@ -20,6 +23,19 @@ def ask_new_password() -> str:
     if password != getpass.getpass("Repeat password: "):
         raise ValueError("The passwords do not match.")
     return password
+
+
+def check_terms() -> int:
+    try:
+        terms, digest, approver = load_terms()
+    except (OSError, ValueError, csv.Error) as error:
+        print(f"Error: the risk screen cannot use this list. {error}", file=sys.stderr)
+        return 1
+    for language in sorted(LANGUAGES):
+        print(f"{language}: {sum(t['language'] == language for t in terms)} terms")
+    print(f"sha256: {digest}")
+    print(f"Approved by: {approver}" if approver else "NOT APPROVED")
+    return 0
 
 
 def main() -> int:
@@ -33,9 +49,12 @@ def main() -> int:
             "enable-user",
             "set-role",
             "assign-supervisor",
+            "check-terms",
         ],
     )
     command = parser.parse_args().command
+    if command == "check-terms":
+        return check_terms()
 
     store.init_db()
     try:

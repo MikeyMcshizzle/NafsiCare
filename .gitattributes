@@ -1,0 +1,2 @@
+# Approval is tied to the exact bytes of the term list.
+backend/app/safety/*.csv -text
