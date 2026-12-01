@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.routes.auth import no_store, same_origin
-from app.api.routes.patients import Clinician, Input, Limit, Offset, PatientId
+from app.api.routes.patients import Clinician, Input, Limit, Offset, PatientId, Watcher
 from app.clinical import alerts, flags
 
 router = APIRouter(tags=["flags"], dependencies=[Depends(no_store)])
@@ -45,6 +45,9 @@ class Flag(BaseModel):
     cause: Literal["matched", "failed"]  # "failed": the note was never screened.
     status: Literal["open", "closed", "escalated", "escalation_failed"]
     patient_reference: str
+    # Only on a clinician's own flags, so that they can open the note. Never for supervisors.
+    patient_id: int | None = None
+    note_id: int | None = None
     clinician_name: str
     list_approved: bool
     note_marked_wrong: bool
@@ -64,7 +67,7 @@ def as_event(entry: dict) -> Event:
     return Event(**{**entry, "actor_name": actor, "created_at": when(entry["created_at"])})
 
 
-def as_flag(row: dict) -> Flag:
+def as_flag(row: dict, own: bool = False) -> Flag:
     """Deliberately carries no patient name and not the whole note."""
     passages = [
         row[m["field"]][max(0, m["start"] - CONTEXT) : m["end"] + CONTEXT]
@@ -75,6 +78,8 @@ def as_flag(row: dict) -> Flag:
         cause=row["cause"],
         status=row["status"],
         patient_reference=f"P-{row['patient_id']:06d}",
+        patient_id=row["patient_id"] if own else None,
+        note_id=row["note_id"] if own else None,
         clinician_name=row["clinician_name"],
         list_approved=bool(row["list_approved"]),
         note_marked_wrong=row["mark_reason"] is not None,
@@ -84,15 +89,15 @@ def as_flag(row: dict) -> Flag:
     )
 
 
-def found(row: dict | None) -> Flag:
+def found(row: dict | None, own: bool = False) -> Flag:
     if not row:
         raise HTTPException(status_code=404, detail="Flag not found.")
-    return as_flag(row)
+    return as_flag(row, own)
 
 
 def respond(action, *args) -> Flag:
     try:
-        return found(action(*args))
+        return found(action(*args), own=True)
     except flags.WrongState:
         raise HTTPException(status_code=409, detail="This flag is not waiting for you.")
     except flags.WrongReason:
@@ -102,13 +107,13 @@ def respond(action, *args) -> Flag:
 
 
 @router.get("/flags", response_model=list[Flag])
-def my_flags(user: Clinician, limit: Limit = 50, offset: Offset = 0):
-    return [as_flag(r) for r in flags.list_flags(user["id"], False, limit, offset)]
+def my_flags(user: Watcher, limit: Limit = 50, offset: Offset = 0):
+    return [as_flag(r, own=True) for r in flags.list_flags(user["id"], False, limit, offset)]
 
 
 @router.get("/flags/{flag_id}", response_model=Flag)
-def my_flag(flag_id: FlagId, user: Clinician):
-    return found(flags.get_flag(user["id"], flag_id, False))
+def my_flag(flag_id: FlagId, user: Watcher):
+    return found(flags.get_flag(user["id"], flag_id, False), own=True)
 
 
 @router.post("/flags/{flag_id}/acknowledge", response_model=Flag,
@@ -126,12 +131,12 @@ def ignore(flag_id: FlagId, body: Ignore, user: Clinician):
 
 
 @router.get("/escalations", response_model=list[Flag])
-def escalations(user: Clinician, limit: Limit = 50, offset: Offset = 0):
+def escalations(user: Watcher, limit: Limit = 50, offset: Offset = 0):
     return [as_flag(r) for r in flags.list_flags(user["id"], True, limit, offset)]
 
 
 @router.get("/escalations/{flag_id}", response_model=Flag)
-def escalation(flag_id: FlagId, user: Clinician):
+def escalation(flag_id: FlagId, user: Watcher):
     return found(flags.get_flag(user["id"], flag_id, True))
 
 

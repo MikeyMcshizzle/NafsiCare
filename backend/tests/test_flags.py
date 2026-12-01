@@ -112,6 +112,16 @@ def test_others_are_refused():
         assert client.post(f"{item}/decision", json=CLOSE).status_code == 404
 
 
+def test_clinician_can_open_the_note_but_a_supervisor_cannot_see_where():
+    supervise()
+    alice, _, note, flag = flagged()
+    own = alice.get(flag).json()
+    assert (own["patient_id"], own["note_id"]) == (note["patient_id"], note["id"])
+    alice.post(f"{flag}/ignore", json=IGNORE)
+    seen = signed_in("sam").get(f"{API}/escalations/{note['flag_id']}").json()
+    assert (seen["patient_id"], seen["note_id"]) == (None, None)
+
+
 def test_marking_the_note_leaves_the_flag_open():
     alice, url, note, flag = flagged()
     mark = {"reason": "wrong_patient", "explanation": "Synthetic."}

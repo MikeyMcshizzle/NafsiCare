@@ -19,7 +19,6 @@ The author of this code also wrote its tests.
 - [ ] A broken term list flags every new note; no one responsible for the system is told
 - [ ] A supervisor receiving a failed-screen flag sees no note text to judge it by
 - [ ] Failed-screen notes are not screened again after the list is repaired
-- [ ] Urgent banner on a note has no response button yet (part 2); flags are not shown on screen
 - [ ] Reminder timer code (`clinical/alerts.py`, `routes/alerts.py`) not independently reviewed
 - [ ] Is 240 seconds before escalation realistic during a session? Ask the psychologist
 - [ ] Nothing runs while the server is off; after a restart overdue flags escalate without reminders
@@ -39,6 +38,13 @@ The author of this code also wrote its tests.
 - [ ] No patient editing, and no pagination past 100 patients or 100 notes
 - [ ] A session that ends while writing a note shows an error; the draft is not kept
 - [ ] Notes the clinician cannot mark (not the author) still show the button; the server refuses
+
+- [ ] Flag screens (`FlagsContext.jsx`, `UrgentBanner.jsx`, `FlagCard.jsx`) and the no-activity polling rule not independently reviewed
+- [ ] A new flag can wait up to 10 seconds to appear on another open tab or page
+- [ ] The banner is silent: no sound, no phone notification (web push not built)
+- [ ] Banner and flags exist only while the app is open in a browser; nobody is reached when it is closed
+- [ ] Reminders are saved as alerts but the screen shows only the waiting time
+- [ ] A clinician can ignore, be reopened and ignore again with no limit
 
 ## Access and data protection
 - [ ] Supervisor sees up to 150 characters each side of a match, plus a reason and short note: is this too much?

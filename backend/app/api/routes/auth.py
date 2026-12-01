@@ -74,6 +74,11 @@ def require_session(token: str | None, *, touch: bool = False):
     return user
 
 
+def watching_user(token: SessionCookie = None):
+    """For screens that poll on a timer. Polling must never delay the idle sign-out."""
+    return require_session(token, touch=False)
+
+
 def current_user(token: SessionCookie = None):
     """Dependency for protected endpoints. A request to one counts as activity."""
     return require_session(token, touch=True)

@@ -4,12 +4,16 @@ import { Menu, X } from "lucide-react";
 import Brand from "@/components/Brand";
 import Sidebar from "@/components/Sidebar";
 import { WorkspaceChromeProvider, useWorkspaceChrome } from "@/lib/WorkspaceChrome";
+import UrgentBanner from "@/components/flags/UrgentBanner";
+import { FlagsProvider } from "@/lib/FlagsContext";
 import { cn } from "@/lib/utils";
 
 export default function AppShell() {
   return (
     <WorkspaceChromeProvider>
-      <AppShellFrame />
+      <FlagsProvider>
+        <AppShellFrame />
+      </FlagsProvider>
     </WorkspaceChromeProvider>
   );
 }
@@ -70,6 +74,9 @@ function AppShellFrame() {
         )}
       >
         <div className="mx-auto w-full max-w-[1120px] px-5 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-14">
+          <div className="sticky top-14 z-10 mb-4 empty:hidden lg:top-4">
+            <UrgentBanner />
+          </div>
           <Outlet />
         </div>
       </main>

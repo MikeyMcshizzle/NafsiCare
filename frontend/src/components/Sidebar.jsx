@@ -1,15 +1,20 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Users, LogOut, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Users, LogOut, ShieldCheck } from "lucide-react";
+import { useFlags } from "@/lib/FlagsContext";
 import Brand from "@/components/Brand";
 import NafsiLogo from "@/components/NafsiLogo";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/patient";
 
-const NAV = [{ to: "/patients", label: "Patients", icon: Users }];
+const NAV = [
+  { to: "/patients", label: "Patients", icon: Users },
+  { to: "/flags", label: "Urgent flags", icon: AlertTriangle },
+];
 
 export default function Sidebar({ onNavigate, compact = false }) {
   const { user, logout } = useAuth();
+  const { waiting } = useFlags();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const signOut = () =>
     logout().catch(() => window.alert("Sign-out failed. You are still signed in. Try again."));
@@ -55,6 +60,11 @@ export default function Sidebar({ onNavigate, compact = false }) {
                 strokeWidth={1.8}
               />
               {!compact && <span className="whitespace-nowrap">{item.label}</span>}
+              {item.to === "/flags" && waiting.length > 0 && (
+                <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-[10.5px] font-semibold text-destructive-foreground">
+                  {waiting.length}
+                </span>
+              )}
             </Link>
           );
         })}

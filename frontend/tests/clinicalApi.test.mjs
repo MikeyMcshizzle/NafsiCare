@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiError, clinicalApi, toNote, toPatient } from "../src/lib/clinicalApi.js";
+import { ApiError, clinicalApi, flagsApi, needsResponse, toNote, toPatient, waitingSince } from "../src/lib/clinicalApi.js";
 
 function reply(status, body) {
   globalThis.fetch = async (url, options) => {
@@ -47,4 +47,32 @@ test("ids in the address are encoded", async () => {
   reply(200, []);
   await clinicalApi.listNotes("1/../2");
   assert.ok(reply.last.url.includes("1%2F..%2F2"));
+});
+
+test("flag calls go to the flag endpoints", async () => {
+  reply(200, []);
+  await flagsApi.list();
+  assert.equal(reply.last.url, "/api/v1/flags?limit=100");
+  reply(200, {});
+  await flagsApi.ignore(4, "other", "why");
+  assert.equal(reply.last.url, "/api/v1/flags/4/ignore");
+  assert.equal(reply.last.options.body, JSON.stringify({ reason: "other", detail: "why" }));
+});
+
+test("a flag needs a response only while open or when escalation failed", () => {
+  const cases = { open: true, escalation_failed: true, escalated: false, closed: false };
+  for (const [status, expected] of Object.entries(cases)) {
+    assert.equal(needsResponse({ status }), expected, status);
+  }
+});
+
+test("waiting restarts when a supervisor reopens", () => {
+  const flag = {
+    events: [
+      { event: "raised", created_at: "2026-12-01T10:00:00Z" },
+      { event: "ignored", created_at: "2026-12-01T10:01:00Z" },
+      { event: "supervisor_reopened", created_at: "2026-12-01T11:00:00Z" },
+    ],
+  };
+  assert.equal(waitingSince(flag), Date.parse("2026-12-01T11:00:00Z"));
 });

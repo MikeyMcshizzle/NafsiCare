@@ -5,6 +5,8 @@
 - Password sign-in checked by the backend, with admin-created accounts.
 - Landing page at `/`; patient list at `/patients`.
 
+- Screens: urgent banner on every page, Urgent flags page (acknowledge, ignore with a reason,
+  record a late action). The banner checks every 10 seconds; checking is not counted as activity.
 - Screens: create patients, save notes, see risk-screen results, mark a wrong note.
 - Backend database for patients and notes, owned by one clinician; supervisor roles.
 - A note's author can mark it as wrong, with a reason. The note stays; the mark is permanent.
@@ -25,7 +27,7 @@
 - Supervisors cannot read patient records.
 
 ## Next
-1. Screens for flags, alerts, supervisor decisions and working hours (parts 2 and 3).
+1. Screens for supervisor decisions and working hours (part 3).
 2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 2. Web push, later SMS.
 

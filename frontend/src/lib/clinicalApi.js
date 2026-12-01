@@ -1,6 +1,6 @@
 // Calls to the backend for patients and session notes. Only the signed-in clinician's own
 // records come back. The session lives in an HttpOnly cookie that scripts cannot read.
-const BASE = "/api/v1/patients";
+const BASE = "/api/v1";
 const UNREACHABLE = "The records service cannot be reached. Check that the backend is running.";
 
 export class ApiError extends Error {
@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(BASE + path, {
@@ -54,23 +54,41 @@ export const toNote = (note) => ({
 
 export const clinicalApi = {
   async listPatients() {
-    return (await request("?limit=100")).map(toPatient);
+    return (await request("/patients?limit=100")).map(toPatient);
   },
   async getPatient(id) {
-    return toPatient(await request(`/${encodeURIComponent(id)}`));
+    return toPatient(await request(`/patients/${encodeURIComponent(id)}`));
   },
   async createPatient({ full_name, date_of_birth }) {
-    return toPatient(await request("", send("POST", { full_name, date_of_birth })));
+    return toPatient(await request("/patients", send("POST", { full_name, date_of_birth })));
   },
   async listNotes(patientId) {
-    return (await request(`/${encodeURIComponent(patientId)}/notes?limit=100`)).map(toNote);
+    return (await request(`/patients/${encodeURIComponent(patientId)}/notes?limit=100`)).map(toNote);
   },
   async createNote(patientId, { session_date, title, content }) {
-    const path = `/${encodeURIComponent(patientId)}/notes`;
+    const path = `/patients/${encodeURIComponent(patientId)}/notes`;
     return toNote(await request(path, send("POST", { session_date, title, content })));
   },
   async markNote(patientId, noteId, { reason, explanation }) {
-    const path = `/${encodeURIComponent(patientId)}/notes/${encodeURIComponent(noteId)}/mark`;
+    const path = `/patients/${encodeURIComponent(patientId)}/notes/${encodeURIComponent(noteId)}/mark`;
     return toNote(await request(path, send("POST", { reason, explanation })));
   },
 };
+
+export const flagsApi = {
+  // Polled on a timer. The server does not count these as activity.
+  list: () => request("/flags?limit=100"),
+  acknowledge: (id, action) =>
+    request(`/flags/${encodeURIComponent(id)}/acknowledge`, send("POST", { action })),
+  ignore: (id, reason, detail) =>
+    request(`/flags/${encodeURIComponent(id)}/ignore`, send("POST", { reason, detail })),
+};
+
+// A flag is waiting for the clinician unless it has been closed or has gone to a supervisor.
+export const needsResponse = (flag) => flag.status === "open" || flag.status === "escalation_failed";
+
+// When the flag started waiting: raised, or reopened by a supervisor.
+export function waitingSince(flag) {
+  const starts = flag.events.filter((e) => e.event === "raised" || e.event === "supervisor_reopened");
+  return starts.length ? new Date(starts[starts.length - 1].created_at).getTime() : null;
+}

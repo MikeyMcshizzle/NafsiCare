@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, NotebookPen, Plus } from "lucide-react";
 import { clinicalApi } from "@/lib/clinicalApi";
+import { useFlags } from "@/lib/FlagsContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,7 +50,7 @@ function Screening({ screening }) {
           </p>
         )}
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Recording your response is not available on screen yet.
+          Respond under Urgent flags.
         </p>
       </div>
     );
@@ -63,6 +64,7 @@ function Screening({ screening }) {
 
 
 export default function NotesSection({ patientId, notes, onChanged }) {
+  const { refresh: refreshFlags } = useFlags();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [sessionDate, setSessionDate] = useState("");
@@ -95,6 +97,7 @@ export default function NotesSection({ patientId, notes, onChanged }) {
         title: title.trim() || "Session note",
         content: content.trim(),
       });
+      refreshFlags(); // Show the urgent banner now, not at the next check.
       if (note.screening.urgent) toast.error("Urgent: review this note now");
       else toast.success("Session note saved");
       setOpen(false);

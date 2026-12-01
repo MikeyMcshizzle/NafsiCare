@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.routes.auth import no_store, same_origin
-from app.api.routes.patients import Clinician, Input, Limit, Offset
+from app.api.routes.patients import Clinician, Input, Limit, Offset, Watcher
 from app.clinical import alerts
 
 router = APIRouter(tags=["alerts"], dependencies=[Depends(no_store)])
@@ -25,7 +25,7 @@ class Alert(BaseModel):
 
 
 @router.get("/alerts", response_model=list[Alert])
-def my_alerts(user: Clinician, limit: Limit = 50, offset: Offset = 0):
+def my_alerts(user: Watcher, limit: Limit = 50, offset: Offset = 0):
     return [
         Alert(
             id=row["id"],
@@ -38,7 +38,7 @@ def my_alerts(user: Clinician, limit: Limit = 50, offset: Offset = 0):
 
 
 @router.get("/working-hours", response_model=Hours)
-def my_hours(user: Clinician):
+def my_hours(user: Watcher):
     return Hours(end_time=alerts.end_time(user["id"]))
 
 

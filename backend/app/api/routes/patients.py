@@ -7,13 +7,14 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.api.routes.auth import current_user, no_store, same_origin
+from app.api.routes.auth import current_user, no_store, same_origin, watching_user
 from app.clinical import alerts, store
 from app.safety.screen import screen
 
 router = APIRouter(prefix="/patients", tags=["patients"], dependencies=[Depends(no_store)])
 
 Clinician = Annotated[object, Depends(current_user)]
+Watcher = Annotated[object, Depends(watching_user)]
 PatientId = Annotated[int, Path(ge=1, le=2**62)]
 NoteId = PatientId
 Limit = Annotated[int, Query(ge=1, le=100)]
