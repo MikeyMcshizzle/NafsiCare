@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import FlagCard from "@/components/flags/FlagCard";
+import WorkingHours from "@/components/flags/WorkingHours";
 import { useFlags } from "@/lib/FlagsContext";
 import { needsResponse } from "@/lib/clinicalApi";
 
@@ -22,6 +23,10 @@ function FlagsPage() {
           to your supervisor. Not seeing a flag here does not mean a person is safe.
         </p>
       </header>
+
+      <div className="mt-6">
+        <WorkingHours />
+      </div>
 
       <div className="mt-6 space-y-4">
         {!loaded && <div className="h-24 rounded-2xl bg-muted/40" />}

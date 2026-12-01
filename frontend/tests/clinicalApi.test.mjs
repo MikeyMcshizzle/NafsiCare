@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiError, clinicalApi, flagsApi, needsResponse, toNote, toPatient, waitingSince } from "../src/lib/clinicalApi.js";
+import { ApiError, clinicalApi, flagsApi, hoursApi, needsResponse, supervisorApi, toNote, toPatient, waitingSince } from "../src/lib/clinicalApi.js";
 
 function reply(status, body) {
   globalThis.fetch = async (url, options) => {
@@ -75,4 +75,14 @@ test("waiting restarts when a supervisor reopens", () => {
     ],
   };
   assert.equal(waitingSince(flag), Date.parse("2026-12-01T11:00:00Z"));
+});
+
+test("supervisor decisions and working hours go to their endpoints", async () => {
+  reply(200, {});
+  await supervisorApi.decide(9, "reopen", "why");
+  assert.equal(reply.last.url, "/api/v1/escalations/9/decision");
+  assert.equal(reply.last.options.body, JSON.stringify({ decision: "reopen", detail: "why" }));
+  await hoursApi.set("16:30");
+  assert.equal(reply.last.options.method, "PUT");
+  assert.equal(reply.last.options.body, JSON.stringify({ end_time: "16:30" }));
 });

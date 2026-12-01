@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthedEscalationsRouteImport } from './routes/_authed/escalations'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
 import { Route as ApiTimeRouteImport } from './routes/api/time'
 import { Route as AuthedPatientsIndexRouteImport } from './routes/_authed/patients.index'
@@ -31,6 +32,11 @@ const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedEscalationsRoute = AuthedEscalationsRouteImport.update({
+  id: '/escalations',
+  path: '/escalations',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedFlagsRoute = AuthedFlagsRouteImport.update({
   id: '/flags',
@@ -62,6 +68,7 @@ const AuthedPatientsPatientIdTimelineRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/escalations': typeof AuthedEscalationsRoute
   '/flags': typeof AuthedFlagsRoute
   '/api/time': typeof ApiTimeRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/escalations': typeof AuthedEscalationsRoute
   '/flags': typeof AuthedFlagsRoute
   '/api/time': typeof ApiTimeRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
@@ -82,6 +90,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/escalations': typeof AuthedEscalationsRoute
   '/_authed/flags': typeof AuthedFlagsRoute
   '/api/time': typeof ApiTimeRoute
   '/_authed/patients/$patientId': typeof AuthedPatientsPatientIdRoute
@@ -93,6 +102,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/escalations'
     | '/flags'
     | '/api/time'
     | '/patients/$patientId'
@@ -102,6 +112,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/escalations'
     | '/flags'
     | '/api/time'
     | '/patients/$patientId'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authed'
     | '/login'
+    | '/_authed/escalations'
     | '/_authed/flags'
     | '/api/time'
     | '/_authed/patients/$patientId'
@@ -148,6 +160,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/escalations': {
+      id: '/_authed/escalations'
+      path: '/escalations'
+      fullPath: '/escalations'
+      preLoaderRoute: typeof AuthedEscalationsRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/flags': {
       id: '/_authed/flags'
@@ -188,6 +207,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedEscalationsRoute: typeof AuthedEscalationsRoute
   AuthedFlagsRoute: typeof AuthedFlagsRoute
   AuthedPatientsPatientIdRoute: typeof AuthedPatientsPatientIdRoute
   AuthedPatientsIndexRoute: typeof AuthedPatientsIndexRoute
@@ -195,6 +215,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedEscalationsRoute: AuthedEscalationsRoute,
   AuthedFlagsRoute: AuthedFlagsRoute,
   AuthedPatientsPatientIdRoute: AuthedPatientsPatientIdRoute,
   AuthedPatientsIndexRoute: AuthedPatientsIndexRoute,

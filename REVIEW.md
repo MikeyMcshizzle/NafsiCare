@@ -51,6 +51,9 @@ The author of this code also wrote its tests.
 - [ ] Patient reference is a running number
 - [ ] Supervisor cannot open the full chart; planned opening must be logged
 - [ ] Supervisor viewing an escalation is not logged; no general audit log
+- [ ] Escalation screens (`EscalationCard.jsx`, role checks in `Sidebar.jsx`, `routes/_authed/escalations.jsx`) not independently reviewed; role also checked only by the screen, the server enforces it
+- [ ] A supervisor who is silent leaves the flag waiting; no one is told, no reminder to supervisors
+- [ ] The supervisor sees the clinician's typed reason and passage, which may name the patient
 - [ ] Database not encrypted; triggers can be removed by anyone with the database file
 - [ ] No MFA
 - [ ] Correction when an author is unavailable; erasure and retention (needs a data protection lawyer)

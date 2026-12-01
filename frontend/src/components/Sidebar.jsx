@@ -10,12 +10,15 @@ import { initials } from "@/lib/patient";
 const NAV = [
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/flags", label: "Urgent flags", icon: AlertTriangle },
+  { to: "/escalations", label: "Escalations", icon: ShieldCheck, supervisorOnly: true },
 ];
 
 export default function Sidebar({ onNavigate, compact = false }) {
   const { user, logout } = useAuth();
-  const { waiting } = useFlags();
+  const { waiting, escalations } = useFlags();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const count = (item) =>
+    item.to === "/flags" ? waiting.length : item.to === "/escalations" ? escalations.length : 0;
   const signOut = () =>
     logout().catch(() => window.alert("Sign-out failed. You are still signed in. Try again."));
 
@@ -37,7 +40,7 @@ export default function Sidebar({ onNavigate, compact = false }) {
 
       <nav className="mt-9 flex flex-col gap-1">
         {!compact && <p className="eyebrow px-3 pb-2">Workspace</p>}
-        {NAV.map((item) => {
+        {NAV.filter((item) => !item.supervisorOnly || user?.role === "supervisor").map((item) => {
           const active = pathname.startsWith(item.to);
           const Icon = item.icon;
           return (
@@ -60,9 +63,9 @@ export default function Sidebar({ onNavigate, compact = false }) {
                 strokeWidth={1.8}
               />
               {!compact && <span className="whitespace-nowrap">{item.label}</span>}
-              {item.to === "/flags" && waiting.length > 0 && (
+              {count(item) > 0 && (
                 <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-[10.5px] font-semibold text-destructive-foreground">
-                  {waiting.length}
+                  {count(item)}
                 </span>
               )}
             </Link>

@@ -48,10 +48,11 @@ class UserResponse(BaseModel):
     id: int
     email: str
     full_name: str
+    role: str
 
 
 def public_user(user) -> UserResponse:
-    return UserResponse(id=user["id"], email=user["email"], full_name=user["full_name"])
+    return UserResponse(id=user["id"], email=user["email"], full_name=user["full_name"], role=user["role"])
 
 
 def cookie_options() -> dict:

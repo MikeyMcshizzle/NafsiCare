@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { flagsApi, needsResponse } from "@/lib/clinicalApi";
+import { useAuth } from "@/lib/AuthContext";
+import { flagsApi, needsResponse, supervisorApi } from "@/lib/clinicalApi";
 
 const POLL_MS = 10_000;
 const FlagsContext = createContext(null);
@@ -7,7 +8,10 @@ const FlagsContext = createContext(null);
 // One shared check for the clinician's urgent flags. The server does not treat this
 // polling as activity, so it cannot keep an unattended session alive.
 export function FlagsProvider({ children }) {
+  const { user } = useAuth();
+  const isSupervisor = user?.role === "supervisor";
   const [flags, setFlags] = useState([]);
+  const [escalations, setEscalations] = useState([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const running = useRef(false);
@@ -16,7 +20,13 @@ export function FlagsProvider({ children }) {
     if (running.current) return;
     running.current = true;
     try {
-      setFlags(await flagsApi.list());
+      // Both lists are fetched together, so a failure in either is shown.
+      const [own, escalated] = await Promise.all([
+        flagsApi.list(),
+        isSupervisor ? supervisorApi.list() : [],
+      ]);
+      setFlags(own);
+      setEscalations(escalated);
       setError("");
     } catch (failure) {
       if (failure?.status === 401) return; // The session guard takes the person to sign-in.
@@ -25,7 +35,7 @@ export function FlagsProvider({ children }) {
       running.current = false;
       setLoaded(true);
     }
-  }, []);
+  }, [isSupervisor]);
 
   useEffect(() => {
     refresh();
@@ -40,18 +50,20 @@ export function FlagsProvider({ children }) {
 
   const waiting = useMemo(() => flags.filter(needsResponse), [flags]);
 
+  const urgent = waiting.length + escalations.length;
+
   // Make the tab itself show that something is waiting.
   useEffect(() => {
     const base = document.title.replace(/^\(\d+ urgent\) /, "");
-    document.title = waiting.length ? `(${waiting.length} urgent) ${base}` : base;
+    document.title = urgent ? `(${urgent} urgent) ${base}` : base;
     return () => {
       document.title = base;
     };
-  }, [waiting.length]);
+  }, [urgent]);
 
   const value = useMemo(
-    () => ({ flags, waiting, error, loaded, refresh }),
-    [flags, waiting, error, loaded, refresh],
+    () => ({ flags, waiting, escalations, error, loaded, refresh }),
+    [flags, waiting, escalations, error, loaded, refresh],
   );
   return <FlagsContext.Provider value={value}>{children}</FlagsContext.Provider>;
 }

@@ -84,6 +84,17 @@ export const flagsApi = {
     request(`/flags/${encodeURIComponent(id)}/ignore`, send("POST", { reason, detail })),
 };
 
+export const supervisorApi = {
+  list: () => request("/escalations?limit=100"),
+  decide: (id, decision, detail) =>
+    request(`/escalations/${encodeURIComponent(id)}/decision`, send("POST", { decision, detail })),
+};
+
+export const hoursApi = {
+  get: () => request("/working-hours"),
+  set: (end_time) => request("/working-hours", send("PUT", { end_time })),
+};
+
 // A flag is waiting for the clinician unless it has been closed or has gone to a supervisor.
 export const needsResponse = (flag) => flag.status === "open" || flag.status === "escalation_failed";
 

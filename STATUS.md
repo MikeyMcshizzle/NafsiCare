@@ -7,6 +7,8 @@
 
 - Screens: urgent banner on every page, Urgent flags page (acknowledge, ignore with a reason,
   record a late action). The banner checks every 10 seconds; checking is not counted as activity.
+- Screens: supervisors get an Escalations page (close or reopen, reference number and passage only)
+  and a banner; clinicians set their end of working day on the Urgent flags page.
 - Screens: create patients, save notes, see risk-screen results, mark a wrong note.
 - Backend database for patients and notes, owned by one clinician; supervisor roles.
 - A note's author can mark it as wrong, with a reason. The note stays; the mark is permanent.
@@ -27,8 +29,7 @@
 - Supervisors cannot read patient records.
 
 ## Next
-1. Screens for supervisor decisions and working hours (part 3).
-2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
+1. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 2. Web push, later SMS.
 
 ## Rules still to be built

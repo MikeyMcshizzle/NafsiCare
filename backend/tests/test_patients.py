@@ -199,3 +199,12 @@ def test_notes_and_marks_cannot_be_overwritten():
     ):
         with pytest.raises(sqlite3.IntegrityError), store.connect() as db:
             db.execute(statement)
+
+
+def test_sign_in_and_me_report_the_role():
+    store.set_role("sam@example.com", "supervisor")
+    for name, role in (("alice", "clinician"), ("sam", "supervisor")):
+        client = TestClient(app)
+        body = {"email": f"{name}@example.com", "password": PASSWORD}
+        assert client.post(f"{API}/auth/login", json=body).json()["role"] == role
+        assert client.get(f"{API}/auth/me").json()["role"] == role

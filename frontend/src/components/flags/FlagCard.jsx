@@ -6,24 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { flagsApi, needsResponse } from "@/lib/clinicalApi";
 import { formatDateTime } from "@/lib/patient";
-
-const REASONS = {
-  false_match: "False match",
-  historical_or_denied: "Historical or denied",
-  already_managed: "Already being managed",
-  other: "Other",
-};
-
-const EVENTS = {
-  raised: "Flag raised",
-  acknowledged: "Acknowledged, action recorded",
-  ignored: "Ignored",
-  escalated: "Escalated to supervisor",
-  escalation_failed: "Escalation failed: no supervisor available",
-  supervisor_closed: "Supervisor closed it",
-  supervisor_reopened: "Supervisor reopened it",
-  late_action: "Action recorded after escalation",
-};
+import { EVENTS, REASONS } from "@/components/flags/flagText";
 
 const STATUS = {
   open: "Waiting for you",
