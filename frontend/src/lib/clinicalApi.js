@@ -98,6 +98,9 @@ export const hoursApi = {
 // A flag is waiting for the clinician unless it has been closed or has gone to a supervisor.
 export const needsResponse = (flag) => flag.status === "open" || flag.status === "escalation_failed";
 
+// After a supervisor reopens a flag, the clinician must act on it rather than ignore it.
+export const wasReopened = (flag) => flag.events.some((e) => e.event === "supervisor_reopened");
+
 // When the flag started waiting: raised, or reopened by a supervisor.
 export function waitingSince(flag) {
   const starts = flag.events.filter((e) => e.event === "raised" || e.event === "supervisor_reopened");

@@ -89,7 +89,8 @@ def test_without_a_supervisor_escalation_fails_and_stays_unresolved():
     assert events(ignored)[-1] == "escalation_failed"
     supervise()  # A supervisor assigned later receives it.
     assert alice.get(flag).json()["status"] == "escalated"
-    store.set_active("sam@example.com", False)
+    with store.connect() as db:  # The commands refuse this now; the screens must still cope.
+        db.execute("UPDATE users SET is_active = 0 WHERE email = 'sam@example.com'")
     assert alice.get(flag).json()["status"] == "escalation_failed"
     assert alice.post(f"{flag}/acknowledge", json=ACK).json()["status"] == "closed"
 
@@ -165,3 +166,28 @@ def test_earlier_matches_get_one_flag_on_upgrade():
             db.executescript(flags.SCHEMA)
     alice = signed_in("alice")
     assert [f["status"] for f in alice.get(f"{API}/flags").json()] == ["open"]
+
+
+def test_a_reopened_flag_cannot_be_ignored_again():
+    supervise()
+    alice, _, note, flag = flagged()
+    alice.post(f"{flag}/ignore", json=IGNORE)
+    url = f"{API}/escalations/{note['flag_id']}/decision"
+    signed_in("sam").post(url, json={"decision": "reopen", "detail": "Synthetic."})
+    refused = alice.post(f"{flag}/ignore", json=IGNORE)
+    assert refused.status_code == 409
+    assert "cannot be ignored again" in refused.json()["detail"]
+    assert alice.get(flag).json()["status"] == "open"
+    assert alice.post(f"{flag}/acknowledge", json=ACK).json()["status"] == "closed"
+
+
+def test_a_supervisor_with_clinicians_cannot_be_disabled():
+    supervise()
+    with pytest.raises(ValueError, match="Reassign"):
+        store.set_active("sam@example.com", False)
+    assert signed_in("sam").get(f"{API}/flags").status_code == 200  # Still active.
+    store.assign_supervisor("alice@example.com", "sam@example.com")
+    store.set_role("bob@example.com", "supervisor")
+    store.assign_supervisor("alice@example.com", "bob@example.com")  # Reassigned.
+    store.set_active("sam@example.com", False)
+    store.set_active("sam@example.com", True)

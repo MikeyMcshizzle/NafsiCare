@@ -33,9 +33,11 @@ export default function EscalationCard({ flag, onChanged }) {
 
   const notScreened = flag.cause === "failed";
   return (
-    <article className="surface overflow-hidden" aria-label={`Escalated flag ${flag.id}`}>
+    <article className={`surface overflow-hidden ${flag.overdue ? "border-destructive/60" : ""}`} aria-label={`Escalated flag ${flag.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-5 py-3">
-        <p className="text-[13px] font-semibold text-destructive">Waiting for your decision</p>
+        <p className="text-[13px] font-semibold text-destructive">
+          {flag.overdue ? "OVERDUE: waiting for your decision" : "Waiting for your decision"}
+        </p>
         <p className="font-mono text-[11px] text-muted-foreground">
           {flag.patient_reference} · {flag.clinician_name}
         </p>

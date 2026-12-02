@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { flagsApi, needsResponse } from "@/lib/clinicalApi";
+import { flagsApi, needsResponse, wasReopened } from "@/lib/clinicalApi";
 import { formatDateTime } from "@/lib/patient";
 import { EVENTS, REASONS } from "@/components/flags/flagText";
 
@@ -26,6 +26,7 @@ export default function FlagCard({ flag, onChanged }) {
   const waiting = needsResponse(flag);
   const withSupervisor = flag.status === "escalated";
   const notScreened = flag.cause === "failed";
+  const reopened = wasReopened(flag);
 
   const send = async (event, call, text) => {
     event.preventDefault();
@@ -90,9 +91,24 @@ export default function FlagCard({ flag, onChanged }) {
         )}
 
         {withSupervisor && (
+          <p
+            role={flag.overdue ? "alert" : undefined}
+            className={
+              flag.overdue
+                ? "rounded-lg border border-destructive/50 px-3 py-2 text-[12.5px] font-medium text-destructive"
+                : "text-[12.5px] text-muted-foreground"
+            }
+          >
+            {flag.overdue
+              ? "Your supervisor has not responded yet. Consider acting yourself and recording it below. "
+              : "This flag has gone to your supervisor, and only they can close it. "}
+            You can still record what you did.
+          </p>
+        )}
+        {waiting && reopened && (
           <p className="text-[12.5px] text-muted-foreground">
-            This flag has gone to your supervisor, and only they can close it. You can still record
-            what you did.
+            A supervisor reopened this flag, so it cannot be ignored again. Acknowledge it and
+            record what you did.
           </p>
         )}
 
@@ -101,7 +117,7 @@ export default function FlagCard({ flag, onChanged }) {
             <Button size="sm" onClick={() => setMode("act")}>
               {withSupervisor ? "Record what I did" : "Acknowledge and record action"}
             </Button>
-            {waiting && (
+            {waiting && !reopened && (
               <Button size="sm" variant="outline" onClick={() => setMode("ignore")}>
                 Ignore with a reason
               </Button>

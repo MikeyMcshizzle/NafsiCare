@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app import audit
 from app.api.routes.auth import current_user, no_store, same_origin, watching_user
 from app.clinical import alerts, store
 from app.safety.screen import screen
@@ -124,10 +125,17 @@ def as_note(row) -> Note:
     return note
 
 
+def denied(clinician, target_type: str, target_id: int) -> None:
+    """Record an attempt on a record that is not theirs, once per person and record."""
+    key = f"denied:{clinician['id']}:{target_type}:{target_id}"
+    audit.log(clinician["id"], "access_denied", target_type=target_type, target_id=target_id, once_key=key)
+
+
 def owned_patient(clinician, patient_id: int):
     """Same answer for "does not exist" and "belongs to someone else"."""
     row = store.get_patient(clinician["id"], patient_id)
     if not row:
+        denied(clinician, "patient", patient_id)
         raise HTTPException(status_code=404, detail="Patient not found.")
     return row
 
@@ -140,12 +148,15 @@ def create_patient(body: PatientInput, clinician: Clinician):
 
 @router.get("", response_model=list[Patient])
 def list_patients(clinician: Clinician, limit: Limit = 50, offset: Offset = 0):
+    audit.log(clinician["id"], "patients_listed")
     return [as_model(Patient, r) for r in store.list_patients(clinician["id"], limit, offset)]
 
 
 @router.get("/{patient_id}", response_model=Patient)
 def get_patient(patient_id: PatientId, clinician: Clinician):
-    return as_model(Patient, owned_patient(clinician, patient_id))
+    row = owned_patient(clinician, patient_id)
+    audit.log(clinician["id"], "patient_opened", target_type="patient", target_id=patient_id, patient_id=patient_id)
+    return as_model(Patient, row)
 
 
 @router.post(
@@ -164,6 +175,7 @@ def create_note(patient_id: PatientId, body: NoteInput, clinician: Clinician):
         screen({"title": body.title, "content": body.content}),
     )
     if not row:
+        denied(clinician, "patient", patient_id)
         raise HTTPException(status_code=404, detail="Patient not found.")
     if row["flag_id"]:
         alerts.safe_tick()  # Alert at once rather than at the next timer run.
@@ -173,6 +185,7 @@ def create_note(patient_id: PatientId, body: NoteInput, clinician: Clinician):
 @router.get("/{patient_id}/notes", response_model=list[Note])
 def list_notes(patient_id: PatientId, clinician: Clinician, limit: Limit = 50, offset: Offset = 0):
     owned_patient(clinician, patient_id)
+    audit.log(clinician["id"], "notes_read", target_type="patient", target_id=patient_id, patient_id=patient_id)
     rows = store.list_notes(clinician["id"], patient_id, limit, offset)
     return [as_note(r) for r in rows]
 
@@ -194,5 +207,6 @@ def mark_note(patient_id: PatientId, note_id: NoteId, body: MarkInput, clinician
     except store.AlreadyMarked:
         raise HTTPException(status_code=409, detail="This note is already marked.")
     if not row:
+        denied(clinician, "note", note_id)
         raise HTTPException(status_code=404, detail="Note not found.")
     return as_note(row)

@@ -5,6 +5,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from app import audit
 from app.auth import security
 from app.core.config import get_settings
 
@@ -57,6 +58,7 @@ def connect() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     with connect() as db:
         db.executescript(SCHEMA)
+        db.executescript(audit.SCHEMA)
         # Databases created before roles existed gain the two new columns.
         columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
         if "role" not in columns:
@@ -87,11 +89,12 @@ def create_user(email: str, full_name: str, password: str) -> None:
     check_password_rules(password)
     try:
         with connect() as db:
-            db.execute(
+            new = db.execute(
                 "INSERT INTO users (email, full_name, password_hash, created_at) "
-                "VALUES (?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?) RETURNING id",
                 (email, full_name, security.hash_password(password), now()),
-            )
+            ).fetchall()[0]
+            audit.record(db, None, "account_created", "user", new["id"])
     except sqlite3.IntegrityError as error:
         raise ValueError("An account with that email already exists.") from error
 
@@ -117,16 +120,29 @@ def reset_password(email: str, password: str) -> None:
             (email,),
         )
         db.execute("DELETE FROM login_attempts WHERE email = ?", (email,))
+        who = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        audit.record(db, None, "password_reset", "user", who["id"])
 
 
 def set_active(email: str, active: bool) -> None:
     email = normalise_email(email)
     with connect() as db:
+        if not active:
+            # Flags ignored by their clinicians would have nobody to go to.
+            assigned = db.execute(
+                "SELECT 1 FROM users AS clinician JOIN users AS boss ON boss.id = "
+                "clinician.supervisor_id WHERE boss.email = ? AND clinician.is_active = 1",
+                (email,),
+            ).fetchone()
+            if assigned:
+                raise ValueError("Reassign this supervisor's clinicians before disabling them.")
         _require_change(
             db.execute(
                 "UPDATE users SET is_active = ? WHERE email = ?", (int(active), email)
             ).rowcount
         )
+        who = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        audit.record(db, None, "account_enabled" if active else "account_disabled", "user", who["id"])
         if not active:
             db.execute(
                 "DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)",
@@ -154,6 +170,7 @@ def set_role(email: str, role: str) -> None:
         if role == "clinician" and supervises:
             raise ValueError("Reassign this supervisor's clinicians first.")
         db.execute("UPDATE users SET role = ? WHERE id = ?", (role, user["id"]))
+        audit.record(db, None, "role_changed", "user", user["id"])
 
 
 def assign_supervisor(clinician_email: str, supervisor_email: str) -> None:
@@ -169,6 +186,7 @@ def assign_supervisor(clinician_email: str, supervisor_email: str) -> None:
             "UPDATE users SET supervisor_id = ? WHERE id = ?",
             (supervisor["id"], clinician["id"]),
         )
+        audit.record(db, None, "supervisor_assigned", "user", clinician["id"])
 
 
 def reserve_attempt(email: str, address: str) -> int:
@@ -205,6 +223,9 @@ def sign_in(email: str, password: str, address: str) -> tuple[str, sqlite3.Row] 
     stored = user["password_hash"] if user else security.DUMMY_HASH
     matches = security.verify_password(password, stored)
     if not user or not matches or not user["is_active"]:
+        if user:  # Unknown emails are not logged, so guessing cannot flood the log.
+            with connect() as db:
+                audit.record(db, user["id"], "sign_in_failed", "user", user["id"])
         return None
 
     token = security.new_session_token()
@@ -227,6 +248,8 @@ def sign_in(email: str, password: str, address: str) -> tuple[str, sqlite3.Row] 
                 stored,
             ),
         ).rowcount
+        if inserted:
+            audit.record(db, user["id"], "sign_in", "user", user["id"])
     return (token, user) if inserted else None
 
 
@@ -253,6 +276,11 @@ def session_user(token: str, *, touch: bool = False) -> sqlite3.Row | None:
 
 def end_session(token: str) -> None:
     with connect() as db:
+        owner = db.execute(
+            "SELECT user_id FROM sessions WHERE token_hash = ?", (security.hash_token(token),)
+        ).fetchone()
+        if owner:
+            audit.record(db, owner["user_id"], "sign_out", "user", owner["user_id"])
         db.execute(
             "DELETE FROM sessions WHERE token_hash = ?", (security.hash_token(token),)
         )

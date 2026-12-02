@@ -8,6 +8,7 @@ database enforces that. A wrong note is marked by its author and stays on the re
 import json
 import sqlite3
 
+from app import audit
 from app.auth.store import connect, now
 from app.clinical.flags import raise_flag
 
@@ -88,11 +89,13 @@ LEFT JOIN flags ON flags.note_id = notes.id
 
 def create_patient(clinician_id: int, full_name: str, date_of_birth: str | None) -> sqlite3.Row:
     with connect() as db:
-        return db.execute(
+        patient = db.execute(
             "INSERT INTO patients (clinician_id, full_name, date_of_birth, created_at) "
             "VALUES (?, ?, ?, ?) RETURNING *",
             (clinician_id, full_name, date_of_birth, now()),
-        ).fetchone()
+        ).fetchall()[0]
+        audit.record(db, clinician_id, "patient_created", "patient", patient["id"], patient["id"])
+        return patient
 
 
 def list_patients(clinician_id: int, limit: int, offset: int) -> list[sqlite3.Row]:
@@ -143,6 +146,7 @@ def create_note(
                 now(),
             ),
         )
+        audit.record(db, clinician_id, "note_created", "note", rows[0]["id"], patient_id)
         if screening["status"] in ("matched", "failed"):
             raise_flag(db, rows[0]["id"], clinician_id)
         return db.execute(NOTE_SELECT + "WHERE notes.id = ?", (rows[0]["id"],)).fetchone()
@@ -185,4 +189,5 @@ def mark_note(
             "VALUES (?, ?, ?, ?, ?)",
             (note_id, clinician_id, reason, explanation, now()),
         )
+        audit.record(db, clinician_id, "note_marked", "note", note_id, patient_id)
         return db.execute(query, key).fetchone()

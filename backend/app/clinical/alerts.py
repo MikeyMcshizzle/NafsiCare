@@ -7,33 +7,40 @@ Nothing here sends anything to a phone.
 
 import json
 import logging
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from app.auth.store import connect, now
 from app.clinical.flags import FLAG_SELECT, add_event
+from app.core.config import get_settings
 
 REMIND_EVERY = 60  # seconds
 REMINDERS = 3
 ESCALATE_AFTER = REMIND_EVERY * (REMINDERS + 1)
+SUPERVISOR_REMIND_EVERY = 300  # seconds, while a supervisor has not decided
+SUPERVISOR_OVERDUE_AFTER = 1800
 SILENT = "No response after three reminder intervals."
 NAIROBI = timezone(timedelta(hours=3))  # Kenya has no daylight saving time.
 DEFAULT_END = "17:00"
+
+ALERTS_TABLE = """
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL CHECK (kind IN ('needs_response', 'reminder', 'escalated',
+        'escalation_failed', 'daily_summary', 'supervisor_reminder', 'supervisor_overdue')),
+    flag_ids TEXT NOT NULL,
+    once_key TEXT NOT NULL UNIQUE,
+    created_at REAL NOT NULL
+);
+"""
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS work_hours (
     user_id INTEGER PRIMARY KEY REFERENCES users(id),
     end_time TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    recipient_id INTEGER NOT NULL REFERENCES users(id),
-    kind TEXT NOT NULL CHECK (kind IN ('needs_response', 'reminder', 'escalated',
-        'escalation_failed', 'daily_summary')),
-    flag_ids TEXT NOT NULL,
-    once_key TEXT NOT NULL UNIQUE,
-    created_at REAL NOT NULL
-);
-CREATE INDEX IF NOT EXISTS alerts_recipient ON alerts (recipient_id);
+""" + ALERTS_TABLE + """CREATE INDEX IF NOT EXISTS alerts_recipient ON alerts (recipient_id);
 -- Which "ignored" log entries have already appeared in a summary.
 CREATE TABLE IF NOT EXISTS summary_items (
     event_id INTEGER PRIMARY KEY REFERENCES flag_events(id),
@@ -42,6 +49,37 @@ CREATE TABLE IF NOT EXISTS summary_items (
 """
 
 log = logging.getLogger(__name__)
+
+
+def migrate() -> None:
+    """Allow the two supervisor alert kinds in a database made before they existed.
+
+    SQLite cannot change a CHECK in place, so the table is rebuilt the way its documentation
+    describes: with foreign keys off, inside one transaction, keeping every row and id.
+    """
+    path = get_settings().database_path
+    db = sqlite3.connect(path, isolation_level=None)
+    try:
+        sql = db.execute("SELECT sql FROM sqlite_master WHERE name = 'alerts'").fetchone()
+        if sql is None or "supervisor_overdue" in sql[0]:
+            return
+        db.execute("PRAGMA foreign_keys = OFF")
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            db.execute("ALTER TABLE alerts RENAME TO alerts_before")
+            db.execute(ALERTS_TABLE.strip().rstrip(";"))
+            db.execute("INSERT INTO alerts SELECT * FROM alerts_before")
+            db.execute("DROP TABLE alerts_before")
+            db.execute("CREATE INDEX IF NOT EXISTS alerts_recipient ON alerts (recipient_id)")
+            # Only links to the rebuilt table matter here; others are not this step's business.
+            if [row for row in db.execute("PRAGMA foreign_key_check") if row[2] == "alerts"]:
+                raise sqlite3.IntegrityError("alert rebuild broke a reference")
+            db.execute("COMMIT")
+        except Exception:
+            db.execute("ROLLBACK")
+            raise
+    finally:
+        db.close()
 
 
 def _alert(db, recipient: int, kind: str, flag_ids: list[int], key: str, at: float) -> int | None:
@@ -90,6 +128,15 @@ def _flag_alerts(db, at: float) -> None:
         if flag["status"] == "escalated":
             key = f"escalated:{event}:{flag['boss_id']}"
             _alert(db, flag["boss_id"], "escalated", [flag["id"]], key, at)
+            waited = at - flag["last_at"]
+            number = int(waited // SUPERVISOR_REMIND_EVERY)
+            if number >= 1:  # Only the current reminder, so a restart does not flood.
+                key = f"suprem:{event}:{number}"
+                _alert(db, flag["boss_id"], "supervisor_reminder", [flag["id"]], key, at)
+            if waited >= SUPERVISOR_OVERDUE_AFTER:
+                for person in (flag["boss_id"], flag["clinician_id"]):
+                    key = f"overdue:{event}:{person}"
+                    _alert(db, person, "supervisor_overdue", [flag["id"]], key, at)
         elif flag["status"] == "escalation_failed":
             key = f"failed:{event}"
             _alert(db, flag["clinician_id"], "escalation_failed", [flag["id"]], key, at)

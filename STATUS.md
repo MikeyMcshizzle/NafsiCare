@@ -5,6 +5,11 @@
 - Password sign-in checked by the backend, with admin-created accounts.
 - Landing page at `/`; patient list at `/patients`.
 
+- Injection tests, a check that fails on SQL built from variable text, and `docs/SECURITY.md`.
+- Audit log: sign-ins, chart and note access, note and flag actions, supervisor views, denied
+  attempts and admin changes. Append-only, hash-chained, no note text. Read it with
+  `python -m app.manage show-log`, check it with `verify-log`, and copy `log-head` somewhere
+  outside the server now and then. If the log cannot be written, the action is refused.
 - Screens: urgent banner on every page, Urgent flags page (acknowledge, ignore with a reason,
   record a late action). The banner checks every 10 seconds; checking is not counted as activity.
 - Screens: supervisors get an Escalations page (close or reopen, reference number and passage only)
@@ -18,6 +23,8 @@
 
 - A matched note, or one whose screen failed, raises a flag. Clinicians acknowledge it or ignore it with a reason; ignored
   flags go to the supervisor. Backend only.
+- A supervisor who has not decided gets reminders every 5 minutes and the flag is overdue after 30.
+  A reopened flag cannot be ignored again. A supervisor with clinicians cannot be disabled.
 - Unanswered flags get reminders, then escalate at 240 seconds. End-of-day summary of ignored
   flags. Alerts are saved only; nothing reaches a phone or screen. Run one server process.
 - See `REVIEW.md` before any launch.

@@ -30,6 +30,7 @@ export default function UrgentBanner() {
             {escalations.length === 1
               ? "1 escalated flag needs your decision."
               : `${escalations.length} escalated flags need your decision.`}
+            {escalations.some((flag) => flag.overdue) && " Some are overdue."}
           </p>
           <Link
             to="/escalations"

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import audit
 from app.api.routes.auth import no_store, same_origin
 from app.api.routes.patients import Clinician, Input, Limit, Offset, PatientId, Watcher
 from app.clinical import alerts, flags
@@ -44,6 +45,8 @@ class Flag(BaseModel):
     id: int
     cause: Literal["matched", "failed"]  # "failed": the note was never screened.
     status: Literal["open", "closed", "escalated", "escalation_failed"]
+    # Escalated, and the supervisor has not decided within the allowed time.
+    overdue: bool = False
     patient_reference: str
     # Only on a clinician's own flags, so that they can open the note. Never for supervisors.
     patient_id: int | None = None
@@ -77,6 +80,8 @@ def as_flag(row: dict, own: bool = False) -> Flag:
         id=row["id"],
         cause=row["cause"],
         status=row["status"],
+        overdue=row["status"] == "escalated"
+        and alerts.now() - row["last_at"] >= alerts.SUPERVISOR_OVERDUE_AFTER,
         patient_reference=f"P-{row['patient_id']:06d}",
         patient_id=row["patient_id"] if own else None,
         note_id=row["note_id"] if own else None,
@@ -95,11 +100,32 @@ def found(row: dict | None, own: bool = False) -> Flag:
     return as_flag(row, own)
 
 
+def deny(user_id: int, flag_id: int) -> None:
+    key = f"denied:{user_id}:flag:{flag_id}"
+    audit.log(user_id, "access_denied", target_type="flag", target_id=flag_id, once_key=key)
+
+
+def seen_by_supervisor(user_id: int, row: dict) -> None:
+    """Once per escalation, so refreshing the page does not fill the log."""
+    key = f"seen:{row['id']}:{row['last_at']}:{user_id}"
+    audit.log(user_id, "flag_seen_by_supervisor", target_type="flag", target_id=row["id"],
+              patient_id=row["patient_id"], once_key=key)
+
+
 def respond(action, *args) -> Flag:
     try:
-        return found(action(*args), own=True)
+        row = action(*args)
+        if row is None:
+            deny(args[0], args[1])
+        return found(row, own=True)
     except flags.WrongState:
         raise HTTPException(status_code=409, detail="This flag is not waiting for you.")
+    except flags.Reopened:
+        raise HTTPException(
+            status_code=409,
+            detail="A supervisor reopened this flag, so it cannot be ignored again. "
+            "Acknowledge it and record what you did.",
+        )
     except flags.WrongReason:
         raise HTTPException(
             status_code=422, detail="Nothing was matched, so this cannot be a false match."
@@ -132,17 +158,29 @@ def ignore(flag_id: FlagId, body: Ignore, user: Clinician):
 
 @router.get("/escalations", response_model=list[Flag])
 def escalations(user: Watcher, limit: Limit = 50, offset: Offset = 0):
-    return [as_flag(r) for r in flags.list_flags(user["id"], True, limit, offset)]
+    listed = flags.list_flags(user["id"], True, limit, offset)
+    for row in listed:
+        seen_by_supervisor(user["id"], row)
+    rows = [as_flag(r) for r in listed]
+    return sorted(rows, key=lambda flag: not flag.overdue)  # Overdue first, stable otherwise.
 
 
 @router.get("/escalations/{flag_id}", response_model=Flag)
 def escalation(flag_id: FlagId, user: Watcher):
-    return found(flags.get_flag(user["id"], flag_id, True))
+    row = flags.get_flag(user["id"], flag_id, True)
+    if row:
+        seen_by_supervisor(user["id"], row)
+    else:
+        deny(user["id"], flag_id)
+    return found(row)
 
 
 @router.post("/escalations/{flag_id}/decision", response_model=Flag,
              dependencies=[Depends(same_origin)])
 def decision(flag_id: FlagId, body: Decision, user: Clinician):
-    flag = found(flags.decide(user["id"], flag_id, body.decision == "close", body.detail))
+    row = flags.decide(user["id"], flag_id, body.decision == "close", body.detail)
+    if row is None:
+        deny(user["id"], flag_id)
+    flag = found(row)
     alerts.safe_tick()  # A reopened flag needs the clinician again.
     return flag

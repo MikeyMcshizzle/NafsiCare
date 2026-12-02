@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiError, clinicalApi, flagsApi, hoursApi, needsResponse, supervisorApi, toNote, toPatient, waitingSince } from "../src/lib/clinicalApi.js";
+import { ApiError, clinicalApi, flagsApi, hoursApi, needsResponse, supervisorApi, toNote, toPatient, waitingSince, wasReopened } from "../src/lib/clinicalApi.js";
 
 function reply(status, body) {
   globalThis.fetch = async (url, options) => {
@@ -85,4 +85,9 @@ test("supervisor decisions and working hours go to their endpoints", async () =>
   await hoursApi.set("16:30");
   assert.equal(reply.last.options.method, "PUT");
   assert.equal(reply.last.options.body, JSON.stringify({ end_time: "16:30" }));
+});
+
+test("a reopened flag is recognised from its log", () => {
+  assert.equal(wasReopened({ events: [{ event: "raised" }, { event: "ignored" }] }), false);
+  assert.equal(wasReopened({ events: [{ event: "raised" }, { event: "supervisor_reopened" }] }), true);
 });

@@ -10,6 +10,7 @@ stays unresolved as "escalation_failed" until one exists or the clinician acts.
 
 import sqlite3
 
+from app import audit
 from app.auth.store import connect, now
 
 SCHEMA = """
@@ -83,7 +84,7 @@ SELECT * FROM (
         owner.full_name AS clinician_name, notes.patient_id, notes.title, notes.content,
         note_screenings.matches, note_screenings.list_approved,
         note_screenings.status AS cause,
-        note_marks.reason AS mark_reason, boss.id AS boss_id,
+        note_marks.reason AS mark_reason, boss.id AS boss_id, last.created_at AS last_at,
         CASE
             WHEN last.event IN ('acknowledged', 'supervisor_closed') THEN 'closed'
             WHEN last.event IN ('raised', 'supervisor_reopened') THEN 'open'
@@ -110,6 +111,10 @@ class WrongState(Exception):
 
 class WrongReason(Exception):
     pass
+
+
+class Reopened(Exception):
+    """A supervisor reopened this flag; the clinician must act on it, not ignore it."""
 
 
 def add_event(db, flag_id, actor_id, event, reason=None, detail=None, supervisor_id=None):
@@ -188,6 +193,14 @@ def acknowledge(clinician_id: int, flag_id: int, action: str) -> dict | None:
             )
         else:
             add_event(db, flag_id, clinician_id, "acknowledged", detail=action)
+        audit.record(
+            db,
+            clinician_id,
+            "flag_late_action" if flag["status"] == "escalated" else "flag_acknowledged",
+            "flag",
+            flag_id,
+            flag["patient_id"],
+        )
         return _with_log(db, _find(db, clinician_id, flag_id, False))
 
 
@@ -201,9 +214,15 @@ def ignore(clinician_id: int, flag_id: int, reason: str, detail: str) -> dict | 
             raise WrongState
         if flag["cause"] == "failed" and reason == "false_match":
             raise WrongReason
+        if db.execute(
+            "SELECT 1 FROM flag_events WHERE flag_id = ? AND event = 'supervisor_reopened'",
+            (flag_id,),
+        ).fetchone():
+            raise Reopened
         add_event(db, flag_id, clinician_id, "ignored", reason=reason, detail=detail)
         outcome = "escalated" if flag["boss_id"] else "escalation_failed"
         add_event(db, flag_id, clinician_id, outcome, supervisor_id=flag["boss_id"])
+        audit.record(db, clinician_id, "flag_ignored", "flag", flag_id, flag["patient_id"])
         return _with_log(db, _find(db, clinician_id, flag_id, False))
 
 
@@ -211,9 +230,18 @@ def decide(supervisor_id: int, flag_id: int, close: bool, detail: str) -> dict |
     """None unless the flag is waiting for this supervisor."""
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        if not _find(db, supervisor_id, flag_id, True):
+        flag = _find(db, supervisor_id, flag_id, True)
+        if not flag:
             return None
         event = "supervisor_closed" if close else "supervisor_reopened"
         add_event(db, flag_id, supervisor_id, event, detail=detail, supervisor_id=supervisor_id)
+        audit.record(
+            db,
+            supervisor_id,
+            "flag_decision_close" if close else "flag_decision_reopen",
+            "flag",
+            flag_id,
+            flag["patient_id"],
+        )
         row = db.execute(FLAG_SELECT + "WHERE id = ?", (flag_id,)).fetchone()
         return _with_log(db, row)

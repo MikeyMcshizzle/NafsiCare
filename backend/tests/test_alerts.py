@@ -162,3 +162,66 @@ def test_the_server_runs_the_timer_by_itself(monkeypatch):
         while len(runs) < 2 and time.time() < deadline:
             time.sleep(0.02)
     assert len(runs) >= 2
+
+
+def sup_kinds(client):
+    return [a["kind"] for a in reversed(client.get(f"{API}/alerts").json())]
+
+
+def test_a_silent_supervisor_gets_reminders_then_the_flag_is_overdue(clock):
+    supervise()
+    alice, _, note, flag = flagged()
+    alice.post(f"{flag}/ignore", json=IGNORE)
+    sam = signed_in("sam")
+    item = f"{API}/escalations/{note['flag_id']}"
+    run(clock, 299)
+    assert sup_kinds(sam).count("supervisor_reminder") == 0
+    run(clock, 1)
+    assert sup_kinds(sam).count("supervisor_reminder") == 1
+    assert sam.get(item).json()["overdue"] is False
+    run(clock, 1499)  # 1799 seconds in total.
+    assert sam.get(item).json()["overdue"] is False
+    assert "supervisor_overdue" not in sup_kinds(sam)
+    run(clock, 1)
+    assert sam.get(item).json()["overdue"] is True
+    assert alice.get(flag).json()["overdue"] is True
+    assert sup_kinds(sam).count("supervisor_overdue") == 1
+    assert sup_kinds(alice).count("supervisor_overdue") == 1
+    # One reminder per check (at 300, 1799 and 1800 seconds), never a backlog.
+    assert sup_kinds(sam).count("supervisor_reminder") == 3
+    run(clock, 600)
+    assert sup_kinds(sam).count("supervisor_overdue") == 1  # Once only.
+    assert alice.get(flag).json()["status"] == "escalated"  # Never closes by itself.
+
+
+def test_after_a_long_outage_one_reminder_not_a_flood(clock):
+    supervise()
+    alice, _, _, flag = flagged()
+    alice.post(f"{flag}/ignore", json=IGNORE)
+    run(clock, 3 * 3600)
+    assert signed_in("sam").get(f"{API}/alerts").json() and sup_kinds(signed_in("sam")).count("supervisor_reminder") == 1
+
+
+def test_overdue_flags_come_first_for_the_supervisor(clock):
+    supervise()
+    alice, _, first, first_flag = flagged()
+    alice.post(f"{first_flag}/ignore", json=IGNORE)
+    run(clock, 1800)
+    _, _, second, second_flag = flagged()
+    alice.post(f"{second_flag}/ignore", json=IGNORE)
+    listed = signed_in("sam").get(f"{API}/escalations").json()
+    assert [f["overdue"] for f in listed] == [True, False]
+    assert listed[0]["id"] == first["flag_id"]
+
+
+def test_a_decision_stops_the_supervisor_reminders(clock):
+    supervise()
+    alice, _, note, flag = flagged()
+    alice.post(f"{flag}/ignore", json=IGNORE)
+    sam = signed_in("sam")
+    run(clock, 600)
+    sam.post(f"{API}/escalations/{note['flag_id']}/decision",
+             json={"decision": "close", "detail": "Synthetic."})
+    before = len(sam.get(f"{API}/alerts").json())
+    run(clock, 5000)
+    assert len(sam.get(f"{API}/alerts").json()) == before

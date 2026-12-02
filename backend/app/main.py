@@ -15,6 +15,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.flags import router as flags_router
 from app.api.routes.health import router as health_router
 from app.api.routes.patients import router as patients_router
+from app.audit import AuditError
 from app.auth import store
 from app.clinical import alerts as clinical_alerts
 from app.clinical import flags as clinical_flags
@@ -43,6 +44,7 @@ async def lifespan(_: FastAPI):
         db.executescript(clinical_store.SCHEMA)
         db.executescript(clinical_flags.SCHEMA)
         db.executescript(clinical_alerts.SCHEMA)
+    clinical_alerts.migrate()
     timer = asyncio.create_task(run_timer()) if settings.scheduler_enabled else None
     try:
         yield
@@ -71,6 +73,16 @@ if settings.cors_origins:
 
 # Refuses requests addressed to other host names (DNS rebinding).
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+
+
+@app.exception_handler(AuditError)
+async def audit_failed(request, error):
+    # Nothing was changed or shown: an action that cannot be recorded is not allowed.
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "This could not be recorded in the audit log, so it was not allowed."},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.exception_handler(RequestValidationError)

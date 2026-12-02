@@ -10,11 +10,14 @@
 """
 
 import argparse
+from datetime import datetime
 import csv
 import getpass
 import sys
 
+from app import audit
 from app.auth import store
+from app.clinical.alerts import NAIROBI
 from app.safety.screen import LANGUAGES, load_terms
 
 
@@ -38,6 +41,48 @@ def check_terms() -> int:
     return 0
 
 
+def verify_log() -> int:
+    with store.connect() as db:
+        rows, broken = audit.verify(db)
+    if broken:
+        print(f"BROKEN: row {broken} does not fit the chain ({rows} rows checked).", file=sys.stderr)
+        return 1
+    print(f"The audit log is intact ({rows} rows checked).")
+    return 0
+
+
+def log_head() -> int:
+    with store.connect() as db:
+        rows, digest = audit.head(db)
+    print(f"rows: {rows}\nhead: {digest}")
+    print("Copy these somewhere outside this server and note the date.")
+    return 0
+
+
+def show_log() -> int:
+    patient = input("Patient id (blank for all): ").strip()
+    limit = input("How many of the latest rows (default 50): ").strip() or "50"
+    if not (limit.isdigit() and (not patient or patient.isdigit())):
+        print("Error: enter whole numbers.", file=sys.stderr)
+        return 1
+    query = (
+        "SELECT audit_log.*, users.email FROM audit_log "
+        "LEFT JOIN users ON users.id = audit_log.actor_id "
+        + ("WHERE patient_id = ? " if patient else "")
+        + "ORDER BY audit_log.id DESC LIMIT ?"
+    )
+    values = ([int(patient)] if patient else []) + [int(limit)]
+    with store.connect() as db:
+        for row in reversed(db.execute(query, values).fetchall()):
+            when = datetime.fromtimestamp(row["at"], NAIROBI).strftime("%Y-%m-%d %H:%M:%S")
+            print(
+                f"{row['id']:>6} {when} {row['email'] or row['actor_role']:<28} "
+                f"{row['action']:<24} {row['target_type'] or '':<8} {row['target_id'] or '':<6} "
+                f"patient={row['patient_id'] or '-'}"
+            )
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m app.manage", description=__doc__)
     parser.add_argument(
@@ -50,6 +95,9 @@ def main() -> int:
             "set-role",
             "assign-supervisor",
             "check-terms",
+            "verify-log",
+            "log-head",
+            "show-log",
         ],
     )
     command = parser.parse_args().command
@@ -57,6 +105,8 @@ def main() -> int:
         return check_terms()
 
     store.init_db()
+    if command in {"verify-log": verify_log, "log-head": log_head, "show-log": show_log}:
+        return {"verify-log": verify_log, "log-head": log_head, "show-log": show_log}[command]()
     try:
         email = input("Email: ")
         if command == "create-user":

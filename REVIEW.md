@@ -29,8 +29,38 @@ The author of this code also wrote its tests.
 - [ ] `escalation_failed` is only visible to the clinician; no one else is told
 - [ ] A disabled clinician's flags escalate by silence, and are stuck if no supervisor is usable
 - [ ] No covering clinician when the assigned one is unavailable
-- [ ] After a supervisor reopens a flag the clinician may ignore it again, with no limit
-- [ ] Disabled supervisors stay assigned to their clinicians
+
+## Step A (supervisor silence, disabled supervisors, reopen loop)
+- [ ] New code (`clinical/alerts.py` supervisor reminders and `migrate()`, `auth/store.py`, `routes/flags.py`) not independently reviewed
+- [ ] Supervisor reminders every 5 minutes and "overdue" at 30 minutes are my guesses; the psychologist should set them
+- [ ] An overdue flag still goes nowhere further; there is no one above the supervisor
+- [ ] A supervisor who stays silent is only shown as overdue, on screen, to those who have the app open
+- [ ] After a long outage a supervisor gets one reminder, not the missed ones
+- [ ] `migrate()` rebuilds the alerts table in an existing database: back it up first, and check it on a copy
+- [ ] A disabled clinician with open flags is not prevented; their flags escalate by silence
+
+## Step B (audit log)
+- [ ] `audit.py` and every place that calls it not independently reviewed
+- [ ] Who may read the audit log, and how, is undecided (command line only for now)
+- [ ] Hash chain detects edits but anyone who can write the database file can rebuild it; `log-head` must be copied off the server regularly
+- [ ] Not logged by design: the banner and alert refreshes, a clinician's flag list, timer escalations (they are in the flag log), session expiry
+- [ ] A failed sign-in is logged only for a real account; an attacker can add rows to a victim's record (5 per email and address per 15 minutes)
+- [ ] The log grows without limit; retention and archiving need a lawyer's answer
+- [ ] If the log cannot be written the app refuses the action, including opening a chart. Confirm that is wanted
+- [ ] Admin command-line actions are recorded as "admin" with no name; who ran them is not known
+
+## Injection defence
+- [ ] `tests/test_injection.py`, `tests/security.test.mjs` and `docs/SECURITY.md` not independently reviewed; the SQL checker accepts only fixed text but is a simple scan, so a reviewer should still read the queries
+- [ ] Look-alike letters from other alphabets slip past the risk screen (expected-failure test marks it)
+- [ ] No security response headers yet; needs a decision (see `docs/SECURITY.md`)
+- [ ] The Langflow key is visible to the browser (shown as "todo" in the frontend tests)
+- [ ] Unused `frontend/src/App.jsx` and `components/ui/chart.jsx` should be deleted or reviewed
+- [ ] Dependencies not scanned for known weaknesses (`pip-audit`, `npm audit`)
+- [ ] Prompt injection and file upload defences are rules only until step C is built
+
+## Decisions made
+- In-app alerts only, no web push (2026-12-02). Alerts reach a clinician only while the app is open in a browser.
+- The psychologist alone certifies the engine for now; record the sign-off against an engine version.
 
 ## Screens (part 1)
 - [ ] New screen code (`lib/clinicalApi.js`, `NotesSection.jsx`, patient list and chart) not independently reviewed
@@ -44,15 +74,12 @@ The author of this code also wrote its tests.
 - [ ] The banner is silent: no sound, no phone notification (web push not built)
 - [ ] Banner and flags exist only while the app is open in a browser; nobody is reached when it is closed
 - [ ] Reminders are saved as alerts but the screen shows only the waiting time
-- [ ] A clinician can ignore, be reopened and ignore again with no limit
 
 ## Access and data protection
 - [ ] Supervisor sees up to 150 characters each side of a match, plus a reason and short note: is this too much?
 - [ ] Patient reference is a running number
 - [ ] Supervisor cannot open the full chart; planned opening must be logged
-- [ ] Supervisor viewing an escalation is not logged; no general audit log
 - [ ] Escalation screens (`EscalationCard.jsx`, role checks in `Sidebar.jsx`, `routes/_authed/escalations.jsx`) not independently reviewed; role also checked only by the screen, the server enforces it
-- [ ] A supervisor who is silent leaves the flag waiting; no one is told, no reminder to supervisors
 - [ ] The supervisor sees the clinician's typed reason and passage, which may name the patient
 - [ ] Database not encrypted; triggers can be removed by anyone with the database file
 - [ ] No MFA
