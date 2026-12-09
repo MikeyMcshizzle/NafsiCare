@@ -58,7 +58,16 @@ The author of this code also wrote its tests.
 - [ ] Dependencies not scanned for known weaknesses (`pip-audit`, `npm audit`)
 - [ ] Prompt injection and file upload defences are rules only until step C is built
 
+## Diary
+- [ ] `diary.py`, `routes/appointments.py`, `tests/test_diary.py` and the diary screens not independently reviewed
+- [ ] Group sessions may overlap anything of the clinician's; the explanation is the only control. Ask the psychologist whether that is enough
+- [ ] No alert for an attended appointment with no note written (wanted; needs the psychologist's view on timing)
+- [ ] No reminders to patients (needs contact details and legal advice first)
+- [ ] The diary shows patient names, so reads are in the audit log; check that volume is acceptable for a week view
+- [ ] Appointments are one row per patient; a real group session with several patients is several appointments
+
 ## Decisions made
+- Diary changes are append-only (a history), group sessions need an explanation, weekly repeat books separate appointments (2026-12-03).
 - In-app alerts only, no web push (2026-12-02). Alerts reach a clinician only while the app is open in a browser.
 - The psychologist alone certifies the engine for now; record the sign-off against an engine version.
 

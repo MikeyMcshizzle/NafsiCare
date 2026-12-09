@@ -4,6 +4,7 @@ import { Search, Plus, Users } from "lucide-react";
 import { clinicalApi } from "@/lib/clinicalApi";
 import PatientRow from "@/components/patients/PatientRow";
 import PatientFormDialog from "@/components/patients/PatientFormDialog";
+import TodaySessions from "@/components/diary/TodaySessions";
 
 export const Route = createFileRoute("/_authed/patients/")({
   head: () => ({
@@ -84,6 +85,8 @@ function PatientsPage() {
           ))}
         </div>
       </header>
+
+      <TodaySessions />
 
       <div className="mt-7">
         <div className="relative">

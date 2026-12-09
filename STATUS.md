@@ -1,6 +1,10 @@
 # Status
 
 ## Done
+- Diary: book appointments (one-off, weekly repeats, group sessions with an explanation), move, cancel,
+  mark attended or no-show. Changes are added to a history, never overwritten. Overlaps are refused
+  unless it is a group session. Day and week views, today's sessions on the patient list, next
+  appointment on the chart. Times are Nairobi time.
 - Combined repository; frontend builds.
 - Password sign-in checked by the backend, with admin-created accounts.
 - Landing page at `/`; patient list at `/patients`.
@@ -36,8 +40,9 @@
 - Supervisors cannot read patient records.
 
 ## Next
-1. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
-2. Web push, later SMS.
+1. Step C, slice C1 (findings store and checklist evaluators). See the step C design document.
+2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
+3. Web push, later SMS.
 
 ## Rules still to be built
 - Marked notes are left out of diagnostic suggestions (when suggestions use stored notes).

@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { AlertTriangle, Users, LogOut, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CalendarDays, Users, LogOut, ShieldCheck } from "lucide-react";
 import { useFlags } from "@/lib/FlagsContext";
 import Brand from "@/components/Brand";
 import NafsiLogo from "@/components/NafsiLogo";
@@ -9,6 +9,7 @@ import { initials } from "@/lib/patient";
 
 const NAV = [
   { to: "/patients", label: "Patients", icon: Users },
+  { to: "/diary", label: "Diary", icon: CalendarDays },
   { to: "/flags", label: "Urgent flags", icon: AlertTriangle },
   { to: "/escalations", label: "Escalations", icon: ShieldCheck, supervisorOnly: true },
 ];

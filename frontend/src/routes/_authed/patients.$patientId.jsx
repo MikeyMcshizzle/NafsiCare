@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useWorkspaceChrome } from "@/lib/WorkspaceChrome";
 import usePatientChart from "@/hooks/usePatientChart";
 import PatientHeader from "@/components/chart/PatientHeader";
+import NextAppointment from "@/components/diary/NextAppointment";
 import AskPanel from "@/components/chart/AskPanel";
 import DocumentsSection from "@/components/chart/DocumentsSection";
 import NotesSection from "@/components/chart/NotesSection";
@@ -61,6 +62,8 @@ function PatientChartPage() {
         onRunEngine={engine.start}
         engineRunning={engine.running}
       />
+
+      <NextAppointment patientId={patientId} />
 
       <p className="rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
         Patients and session notes are saved by the backend. Documents, history questions and the

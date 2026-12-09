@@ -106,3 +106,15 @@ export function waitingSince(flag) {
   const starts = flag.events.filter((e) => e.event === "raised" || e.event === "supervisor_reopened");
   return starts.length ? new Date(starts[starts.length - 1].created_at).getTime() : null;
 }
+
+// The clinician's own diary. Times go in with an offset (+03:00) and come back in UTC.
+export const diaryApi = {
+  list: ({ start, end, patientId, limit = 200 }) => {
+    const patient = patientId ? `&patient_id=${encodeURIComponent(patientId)}` : "";
+    const range = `start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+    return request(`/appointments?${range}${patient}&limit=${limit}`);
+  },
+  book: (body) => request("/appointments", send("POST", body)),
+  change: (id, body) => request(`/appointments/${encodeURIComponent(id)}/events`, send("POST", body)),
+  history: (id) => request(`/appointments/${encodeURIComponent(id)}/history`),
+};
