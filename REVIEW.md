@@ -66,6 +66,25 @@ The author of this code also wrote its tests.
 - [ ] The diary shows patient names, so reads are in the audit log; check that volume is acceptable for a week view
 - [ ] Appointments are one row per patient; a real group session with several patients is several appointments
 
+## Findings and checklists (C1)
+- [ ] Only invented placeholder checklists exist. Nothing clinical until the psychologist writes and signs the real ones in original wording (no DSM, ICD-11 manual or PDM-2 text)
+- [ ] The conflict rule (latest settled finding wins; present and absent on the same date is "conflicting") needs the psychologist's sign-off
+- [ ] Duration is measured from the earliest to the latest supporting present finding; confirm this is the right reading per diagnosis
+- [ ] `findings.py`, `routes/findings.py`, `engine/` and their tests not independently reviewed
+- [ ] No screens yet, so findings can only be entered through the API
+- [ ] Findings are entered by the clinician only (`source` "ai" is reserved); AI ingestion waits for the lawyer's answers
+- [ ] The differential never ranks or scores; keep it that way in the screens
+
+## Question ledger (C2)
+- [ ] Only invented placeholder questions exist. The psychologist writes the real bank (about 30 to start) and signs it
+- [ ] `ledger.py`, `routes/questions.py`, `engine/questions.py` and tests not independently reviewed
+- [ ] Triggers built: always, criterion unknown, criterion conflicting, duration unknown. "Rule-out unaddressed" and "MSE field empty" wait for C3
+- [ ] A question the clinician marks not relevant or dropped is never raised again for that patient; confirm with the psychologist
+- [ ] Safety questions cannot be parked or dropped; they close only by the clinician. Confirm they should also stay open after a later "safe" finding
+- [ ] The next-session cap defaults to 6 and cannot exceed 7; confirm the number
+- [ ] Questions are raised when findings are saved or when the screen asks for a refresh. There is no overnight job yet, and no screens
+- [ ] `source` "ai" is reserved. An AI suggestion that a note answers a question is not built (C6)
+
 ## Decisions made
 - Diary changes are append-only (a history), group sessions need an explanation, weekly repeat books separate appointments (2026-12-03).
 - In-app alerts only, no web push (2026-12-02). Alerts reach a clinician only while the app is open in a browser.

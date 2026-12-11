@@ -12,7 +12,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes.alerts import router as alerts_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.findings import router as findings_router
 from app.api.routes.flags import router as flags_router
+from app.api.routes.questions import router as questions_router
 from app.api.routes.health import router as health_router
 from app.api.routes.patients import router as patients_router
 from app.audit import AuditError
@@ -20,7 +22,9 @@ from app.auth import store
 from app.api.routes.appointments import router as appointments_router
 from app.clinical import alerts as clinical_alerts
 from app.clinical import diary as clinical_diary
+from app.clinical import findings as clinical_findings
 from app.clinical import flags as clinical_flags
+from app.clinical import ledger as clinical_ledger
 from app.clinical import store as clinical_store
 from app.core.config import get_settings
 
@@ -45,6 +49,8 @@ async def lifespan(_: FastAPI):
     with store.connect() as db:
         db.executescript(clinical_store.SCHEMA)
         db.executescript(clinical_diary.SCHEMA)
+        db.executescript(clinical_findings.SCHEMA)
+        db.executescript(clinical_ledger.SCHEMA)
         db.executescript(clinical_flags.SCHEMA)
         db.executescript(clinical_alerts.SCHEMA)
     clinical_alerts.migrate()
@@ -102,6 +108,8 @@ app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(patients_router, prefix=settings.api_prefix)
 app.include_router(flags_router, prefix=settings.api_prefix)
+app.include_router(findings_router, prefix=settings.api_prefix)
+app.include_router(questions_router, prefix=settings.api_prefix)
 app.include_router(alerts_router, prefix=settings.api_prefix)
 app.include_router(appointments_router, prefix=settings.api_prefix)
 

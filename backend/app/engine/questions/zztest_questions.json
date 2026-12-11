@@ -1,0 +1,14 @@
+{
+  "id": "zztest-questions",
+  "title": "TEST ONLY. Invented questions, not clinical content",
+  "version": "0.0-test",
+  "placeholder": true,
+  "questions": [
+    {"id": "zzq-safety", "category": "safety", "text": "TEST: invented safety question. Has anything changed about safety since last time?", "trigger": {"kind": "always"}},
+    {"id": "zzq-one", "category": "diagnostic", "text": "TEST: invented question about criterion one.", "trigger": {"kind": "criterion_unknown", "checklist": "zztest-alpha-dsm", "criterion": "c1"}},
+    {"id": "zzq-two", "category": "diagnostic", "text": "TEST: invented question about criterion two.", "trigger": {"kind": "criterion_unknown", "checklist": "zztest-alpha-dsm", "criterion": "c2"}},
+    {"id": "zzq-four-conflict", "category": "diagnostic", "text": "TEST: invented question to settle conflicting notes on criterion four.", "trigger": {"kind": "criterion_conflict", "checklist": "zztest-alpha-dsm", "criterion": "c4"}},
+    {"id": "zzq-duration", "category": "diagnostic", "text": "TEST: invented question about how long this has lasted.", "trigger": {"kind": "duration_unknown", "checklist": "zztest-alpha-dsm"}},
+    {"id": "zzq-reflect", "category": "reflection", "text": "TEST: invented reflection prompt.", "trigger": {"kind": "always"}}
+  ]
+}

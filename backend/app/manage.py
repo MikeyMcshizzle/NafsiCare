@@ -41,6 +41,39 @@ def check_terms() -> int:
     return 0
 
 
+def check_checklists() -> int:
+    from app.engine import checklists
+
+    try:
+        found = checklists.load_all()
+    except (OSError, ValueError) as error:
+        print(f"Error: the checklists cannot be used. {error}", file=sys.stderr)
+        return 1
+    for item in found:
+        state = "PLACEHOLDER (test content)" if item["placeholder"] else (
+            f"approved by {item['approved_by']}" if item["approved_by"] else "NOT APPROVED")
+        print(f"{item['id']}  {item['framework']}  v{item['version']}  {item['sha256'][:12]}  {state}")
+    print(f"{len(found)} checklists, {len(checklists.vocabulary(found))} finding labels.")
+    return 0
+
+
+def check_questions() -> int:
+    from app.engine import checklists, questions
+
+    try:
+        found = questions.load_all(checklists.load_all())
+    except (OSError, ValueError) as error:
+        print(f"Error: the question bank cannot be used. {error}", file=sys.stderr)
+        return 1
+    for name in sorted({q["file"] for q in found}):
+        mine = [q for q in found if q["file"] == name]
+        state = "PLACEHOLDER (test content)" if mine[0]["placeholder"] else (
+            f"approved by {mine[0]['approved_by']}" if mine[0]["approved_by"] else "NOT APPROVED")
+        print(f"{name}  {len(mine)} questions  {mine[0]['sha256'][:12]}  {state}")
+    print(f"{len(found)} questions.")
+    return 0
+
+
 def verify_log() -> int:
     with store.connect() as db:
         rows, broken = audit.verify(db)
@@ -95,6 +128,8 @@ def main() -> int:
             "set-role",
             "assign-supervisor",
             "check-terms",
+            "check-checklists",
+            "check-questions",
             "verify-log",
             "log-head",
             "show-log",
@@ -103,6 +138,10 @@ def main() -> int:
     command = parser.parse_args().command
     if command == "check-terms":
         return check_terms()
+    if command == "check-checklists":
+        return check_checklists()
+    if command == "check-questions":
+        return check_questions()
 
     store.init_db()
     if command in {"verify-log": verify_log, "log-head": log_head, "show-log": show_log}:

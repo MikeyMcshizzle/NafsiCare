@@ -1,0 +1,16 @@
+{
+  "id": "zztest-alpha-icd",
+  "title": "TEST ONLY. Invented checklist, not clinical content (ICD-style)",
+  "framework": "icd",
+  "diagnosis": "zztest",
+  "version": "0.0-test",
+  "placeholder": true,
+  "min_met": 2,
+  "duration_days": 7,
+  "criteria": [
+    {"id": "c1", "label": "Invented criterion one", "finding_labels": ["zztest.one"]},
+    {"id": "c2", "label": "Invented criterion two", "finding_labels": ["zztest.two"]},
+    {"id": "c3", "label": "Invented criterion three", "finding_labels": ["zztest.three"]}
+  ],
+  "rule_outs": ["Invented rule-out: consider a test medication"]
+}

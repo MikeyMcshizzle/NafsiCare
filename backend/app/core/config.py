@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     database_path: str = str(Path(__file__).resolve().parents[2] / "nafsicare.db")
     # Comma-separated host names this API answers to.
     allowed_hosts_raw: str = "localhost,127.0.0.1"
+    questions_dir: str = str(Path(__file__).resolve().parents[1] / "engine" / "questions")
+    checklists_dir: str = str(Path(__file__).resolve().parents[1] / "engine" / "checklists")
     risk_terms_path: str = str(Path(__file__).resolve().parents[1] / "safety" / "risk_terms.csv")
     scheduler_enabled: bool = True
     scheduler_interval_seconds: float = 5

@@ -31,6 +31,16 @@
   A reopened flag cannot be ignored again. A supervisor with clinicians cannot be disabled.
 - Unanswered flags get reminders, then escalate at 240 seconds. End-of-day summary of ignored
   flags. Alerts are saved only; nothing reaches a phone or screen. Run one server process.
+- Slice C1 (backend only, no AI, no screens): append-only findings (each ties to a saved note and
+  carries a quote that must appear word for word in it), rejections with a reason, signed checklist
+  files, and a plain-rules evaluator. Endpoints: add/list/reject findings and `GET /patients/{id}/differential`.
+  Only invented placeholder checklists exist. `python -m app.manage check-checklists` lists them.
+  See `docs/ENGINE.md`.
+- Slice C2 (backend only): question bank (signed JSON files, psychologist's wording; only invented
+  placeholder questions exist), an append-only question ledger (raised, asked, answered, parked,
+  not relevant, dropped), questions that close themselves when later findings settle them, and a
+  capped next-session list (safety, then diagnostic gaps, then reflection; parked questions return
+  on their date). `python -m app.manage check-questions`. See `docs/ENGINE.md`.
 - See `REVIEW.md` before any launch.
 
 ## Not done
@@ -40,7 +50,7 @@
 - Supervisors cannot read patient records.
 
 ## Next
-1. Step C, slice C1 (findings store and checklist evaluators). See the step C design document.
+1. Step C, slice C3 (differential page, patient page question list, MSE form, rule-out checklist).
 2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 3. Web push, later SMS.
 

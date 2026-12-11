@@ -1,0 +1,17 @@
+{
+  "id": "zztest-alpha-dsm",
+  "title": "TEST ONLY. Invented checklist, not clinical content (DSM-style)",
+  "framework": "dsm",
+  "diagnosis": "zztest",
+  "version": "0.0-test",
+  "placeholder": true,
+  "min_met": 3,
+  "duration_days": 14,
+  "criteria": [
+    {"id": "c1", "label": "Invented criterion one (essential)", "finding_labels": ["zztest.one"], "essential": true},
+    {"id": "c2", "label": "Invented criterion two", "finding_labels": ["zztest.two"]},
+    {"id": "c3", "label": "Invented criterion three", "finding_labels": ["zztest.three"]},
+    {"id": "c4", "label": "Invented criterion four", "finding_labels": ["zztest.four", "zztest.four_b"]}
+  ],
+  "rule_outs": ["Invented rule-out: consider a test substance"]
+}
