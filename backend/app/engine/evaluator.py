@@ -20,7 +20,7 @@ def _criterion(criterion: dict, findings: list[dict]) -> dict:
     mine = [f for f in findings if f["label"] in criterion["finding_labels"]]
     settled = [f for f in mine if f["presence"] in ("present", "absent")]
     result = {"id": criterion["id"], "label": criterion["label"], "essential": criterion.get("essential", False),
-              "finding_ids": [f["id"] for f in mine]}
+              "finding_labels": criterion["finding_labels"], "finding_ids": [f["id"] for f in mine]}
     if not settled:
         return {**result, "status": "unknown", "reason": "No present or absent finding is recorded."}
     latest = max(f["when"] for f in settled)
@@ -66,6 +66,9 @@ def evaluate(checklist: dict, findings: list[dict]) -> dict:
             missing.append({"kind": "duration", "criterion": None})
         missing += [{"kind": "essential", "criterion": c["id"]} for c in essential_open
                     if c["status"] not in ("unknown", "conflicting")]
+    # Show every finding about a criterion, even those that do not count, so none can go missing.
+    for c, source in zip(criteria, checklist["criteria"]):
+        c["finding_ids"] = [f["id"] for f in findings if f["label"] in source["finding_labels"]]
     return {
         "checklist": {k: checklist[k] for k in ("id", "title", "framework", "diagnosis", "version",
                                                  "placeholder", "sha256", "approved_by")},

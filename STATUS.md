@@ -41,6 +41,12 @@
   not relevant, dropped), questions that close themselves when later findings settle them, and a
   capped next-session list (safety, then diagnostic gaps, then reflection; parked questions return
   on their date). `python -m app.manage check-questions`. See `docs/ENGINE.md`.
+- Slice C3a (screens): a Checklists page per patient (`/patients/{id}/differential`) showing DSM-style
+  and ICD-style checklists side by side, never ranked: each criterion's status, the quoted findings
+  behind it, findings that do not count (and why), duration, what to ask next and rule-outs.
+  A "Record finding" button on each session note: select words in the note, pick a checklist item,
+  say present/absent/uncertain, who it is about and when. Findings can be rejected with a reason.
+  Placeholder checklists carry a TEST CONTENT ONLY banner.
 - See `REVIEW.md` before any launch.
 
 ## Not done
@@ -50,7 +56,7 @@
 - Supervisors cannot read patient records.
 
 ## Next
-1. Step C, slice C3 (differential page, patient page question list, MSE form, rule-out checklist).
+1. Step C, slice C3b (open questions on the patient page, MSE form, rule-out checklist).
 2. Install the clinician-approved term list (English, Kiswahili, Sheng) and test it.
 3. Web push, later SMS.
 

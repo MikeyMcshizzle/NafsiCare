@@ -18,6 +18,7 @@ import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
 import { Route as ApiTimeRouteImport } from './routes/api/time'
 import { Route as AuthedPatientsIndexRouteImport } from './routes/_authed/patients.index'
 import { Route as AuthedPatientsPatientIdRouteImport } from './routes/_authed/patients.$patientId'
+import { Route as AuthedPatientsPatientIdDifferentialRouteImport } from './routes/_authed/patients.$patientId_.differential'
 import { Route as AuthedPatientsPatientIdTimelineRouteImport } from './routes/_authed/patients.$patientId_.timeline'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +65,12 @@ const AuthedPatientsPatientIdRoute = AuthedPatientsPatientIdRouteImport.update({
   path: '/patients/$patientId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedPatientsPatientIdDifferentialRoute =
+  AuthedPatientsPatientIdDifferentialRouteImport.update({
+    id: '/patients/$patientId_/differential',
+    path: '/patients/$patientId/differential',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedPatientsPatientIdTimelineRoute =
   AuthedPatientsPatientIdTimelineRouteImport.update({
     id: '/patients/$patientId_/timeline',
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/api/time': typeof ApiTimeRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
   '/patients/': typeof AuthedPatientsIndexRoute
+  '/patients/$patientId/differential': typeof AuthedPatientsPatientIdDifferentialRoute
   '/patients/$patientId/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRoutesByTo {
@@ -91,6 +99,7 @@ export interface FileRoutesByTo {
   '/api/time': typeof ApiTimeRoute
   '/patients/$patientId': typeof AuthedPatientsPatientIdRoute
   '/patients': typeof AuthedPatientsIndexRoute
+  '/patients/$patientId/differential': typeof AuthedPatientsPatientIdDifferentialRoute
   '/patients/$patientId/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRoutesById {
@@ -104,6 +113,7 @@ export interface FileRoutesById {
   '/api/time': typeof ApiTimeRoute
   '/_authed/patients/$patientId': typeof AuthedPatientsPatientIdRoute
   '/_authed/patients/': typeof AuthedPatientsIndexRoute
+  '/_authed/patients/$patientId_/differential': typeof AuthedPatientsPatientIdDifferentialRoute
   '/_authed/patients/$patientId_/timeline': typeof AuthedPatientsPatientIdTimelineRoute
 }
 export interface FileRouteTypes {
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/api/time'
     | '/patients/$patientId'
     | '/patients/'
+    | '/patients/$patientId/differential'
     | '/patients/$patientId/timeline'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/api/time'
     | '/patients/$patientId'
     | '/patients'
+    | '/patients/$patientId/differential'
     | '/patients/$patientId/timeline'
   id:
     | '__root__'
@@ -140,6 +152,7 @@ export interface FileRouteTypes {
     | '/api/time'
     | '/_authed/patients/$patientId'
     | '/_authed/patients/'
+    | '/_authed/patients/$patientId_/differential'
     | '/_authed/patients/$patientId_/timeline'
   fileRoutesById: FileRoutesById
 }
@@ -215,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedPatientsPatientIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/patients/$patientId_/differential': {
+      id: '/_authed/patients/$patientId_/differential'
+      path: '/patients/$patientId/differential'
+      fullPath: '/patients/$patientId/differential'
+      preLoaderRoute: typeof AuthedPatientsPatientIdDifferentialRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/patients/$patientId_/timeline': {
       id: '/_authed/patients/$patientId_/timeline'
       path: '/patients/$patientId/timeline'
@@ -231,6 +251,7 @@ interface AuthedRouteChildren {
   AuthedFlagsRoute: typeof AuthedFlagsRoute
   AuthedPatientsPatientIdRoute: typeof AuthedPatientsPatientIdRoute
   AuthedPatientsIndexRoute: typeof AuthedPatientsIndexRoute
+  AuthedPatientsPatientIdDifferentialRoute: typeof AuthedPatientsPatientIdDifferentialRoute
   AuthedPatientsPatientIdTimelineRoute: typeof AuthedPatientsPatientIdTimelineRoute
 }
 
@@ -240,6 +261,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFlagsRoute: AuthedFlagsRoute,
   AuthedPatientsPatientIdRoute: AuthedPatientsPatientIdRoute,
   AuthedPatientsIndexRoute: AuthedPatientsIndexRoute,
+  AuthedPatientsPatientIdDifferentialRoute:
+    AuthedPatientsPatientIdDifferentialRoute,
   AuthedPatientsPatientIdTimelineRoute: AuthedPatientsPatientIdTimelineRoute,
 }
 

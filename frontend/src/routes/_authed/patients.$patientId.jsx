@@ -66,8 +66,9 @@ function PatientChartPage() {
       <NextAppointment patientId={patientId} />
 
       <p className="rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
-        Patients and session notes are saved by the backend. Documents, history questions and the
-        differential are not connected to them yet, so the differential cannot see these notes.
+        Patients, session notes and checklist findings are saved by the backend. Documents, history
+        questions and the older "Run differential" panel are not connected to them yet, so that panel
+        cannot see these notes. Use Checklists for findings you record.
       </p>
 
       <EngineStatusTracker review={engine.review} running={engine.running} />

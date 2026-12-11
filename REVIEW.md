@@ -85,6 +85,15 @@ The author of this code also wrote its tests.
 - [ ] Questions are raised when findings are saved or when the screen asks for a refresh. There is no overnight job yet, and no screens
 - [ ] `source` "ai" is reserved. An AI suggestion that a note answers a question is not built (C6)
 
+## Checklists screens (C3a)
+- [ ] `differential.jsx`, `components/differential/*`, `lib/engine.js` and the notes-screen change not independently reviewed
+- [ ] Wording on the page ("Checklist threshold reached", "Not yet determined") needs the psychologist's view; it must never read as a diagnosis
+- [ ] The older "Run differential" panel still exists beside the new Checklists page and cannot see backend notes; decide when to retire it
+- [ ] Only the first 100 findings per request are paged in the browser (up to 5000); a very long record is untested
+- [ ] No decision panel yet (C4). No question list on the patient page yet (C3b)
+- [ ] Findings can be recorded one at a time only; no keyboard shortcut or bulk entry
+- [ ] Not checked on a phone-width screen or with a screen reader
+
 ## Decisions made
 - Diary changes are append-only (a history), group sessions need an explanation, weekly repeat books separate appointments (2026-12-03).
 - In-app alerts only, no web push (2026-12-02). Alerts reach a clinician only while the app is open in a browser.

@@ -118,3 +118,22 @@ export const diaryApi = {
   change: (id, body) => request(`/appointments/${encodeURIComponent(id)}/events`, send("POST", body)),
   history: (id) => request(`/appointments/${encodeURIComponent(id)}/history`),
 };
+
+// Findings and the checklist differential. Everything is the signed-in clinician's own.
+export const engineApi = {
+  differential: (patientId) => request(`/patients/${encodeURIComponent(patientId)}/differential`),
+  // The server returns at most 100 at a time, so read on until a short page comes back.
+  async findings(patientId) {
+    const all = [];
+    for (let offset = 0; offset < 5000; offset += 100) {
+      const page = await request(`/patients/${encodeURIComponent(patientId)}/findings?limit=100&offset=${offset}`);
+      all.push(...page);
+      if (page.length < 100) break;
+    }
+    return all;
+  },
+  addFinding: (patientId, noteId, body) =>
+    request(`/patients/${encodeURIComponent(patientId)}/notes/${encodeURIComponent(noteId)}/findings`, send("POST", body)),
+  rejectFinding: (patientId, findingId, reason) =>
+    request(`/patients/${encodeURIComponent(patientId)}/findings/${encodeURIComponent(findingId)}/reject`, send("POST", { reason })),
+};

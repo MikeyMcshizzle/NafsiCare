@@ -69,3 +69,13 @@ def test_same_date_present_and_absent_is_conflicting():
 def test_same_input_same_output():
     data = [f("zztest.a"), f("zztest.b", when="2026-12-20")]
     assert evaluate(LIST, data) == evaluate(LIST, list(reversed(data)))
+
+
+def test_uncounted_findings_are_still_listed_under_their_criterion():
+    other = f("zztest.b", subject="other")
+    past = f("zztest.b", timing="past")
+    rejected = f("zztest.b", rejected=True)
+    r = evaluate(LIST, [other, past, rejected])
+    crit = next(c for c in r["criteria"] if c["id"] == "b")
+    assert sorted(crit["finding_ids"]) == sorted([other["id"], past["id"], rejected["id"]])
+    assert crit["status"] == "unknown" and r["findings_not_counted"] == 3

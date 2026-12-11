@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/patient";
+import FindingDialog from "@/components/differential/FindingDialog";
 
 const REASONS = {
   wrong_patient: "Wrong patient",
@@ -71,6 +72,7 @@ export default function NotesSection({ patientId, notes, onChanged }) {
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [recording, setRecording] = useState(null);
   const [marking, setMarking] = useState(null);
   const [markReason, setMarkReason] = useState("wrong_patient");
   const [markText, setMarkText] = useState("");
@@ -179,6 +181,15 @@ export default function NotesSection({ patientId, notes, onChanged }) {
                 {!note.mark && (
                   <button
                     type="button"
+                    onClick={() => setRecording(note)}
+                    className="shrink-0 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Record finding
+                  </button>
+                )}
+                {!note.mark && (
+                  <button
+                    type="button"
                     onClick={() => {
                       setMarking(note);
                       setMarkError("");
@@ -265,6 +276,12 @@ export default function NotesSection({ patientId, notes, onChanged }) {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FindingDialog
+        patientId={patientId}
+        note={recording}
+        onOpenChange={(value) => !value && setRecording(null)}
+      />
 
       <Dialog open={marking !== null} onOpenChange={(value) => !value && setMarking(null)}>
         <DialogContent className="rounded-2xl sm:max-w-md">

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, History, Sparkles, Loader2 } from "lucide-react";
+import { ArrowLeft, History, ListChecks, Sparkles, Loader2 } from "lucide-react";
 import { formatDate, initials, calculateAge } from "@/lib/patient";
 
 export default function PatientHeader({ patient, onRunEngine, engineRunning }) {
@@ -57,6 +57,14 @@ export default function PatientHeader({ patient, onRunEngine, engineRunning }) {
           >
             <History className="h-3.5 w-3.5" strokeWidth={1.8} />
             Timeline
+          </Link>
+          <Link
+            to="/patients/$patientId/differential"
+            params={{ patientId: patient.id }}
+            className="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-card px-3.5 py-2 text-[12.5px] font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:text-foreground"
+          >
+            <ListChecks className="h-3.5 w-3.5" strokeWidth={1.8} />
+            Checklists
           </Link>
         </div>
       </div>
